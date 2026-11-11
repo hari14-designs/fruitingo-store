@@ -1,0 +1,56 @@
+.checkout-container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 4rem 2rem;
+            min-height: calc(100vh - 400px);
+        }
+        .empty-checkout-message {
+            text-align: center;
+            padding: 5rem 2rem;
+            background-color: var(--white);
+            border-radius: 24px;
+            box-shadow: var(--neu-light);
+            border: none;
+            max-width: 600px;
+            margin: 0 auto;
+        }
+        .empty-checkout-message i {
+            font-size: 4rem;
+            color: var(--secondary);
+            margin-bottom: 1.5rem;
+        }
+        .coupon-row {
+            display: flex;
+            gap: 0.5rem;
+            margin-top: 1rem;
+            padding-top: 1rem;
+            border-top: 1px solid var(--border-color);
+        }
+        .summary-items-list {
+            margin: 1.5rem 0;
+            max-height: 240px;
+            overflow-y: auto;
+        }
+        .summary-item-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 0.75rem 0;
+            border-bottom: 1px solid var(--gray-light);
+            font-size: 0.9rem;
+        }
+        .summary-item-title {
+            font-weight: 700;
+            color: var(--chocolate);
+        }
+        .summary-item-qty {
+            color: var(--gray-muted);
+            font-size: 0.8rem;
+        }
+        .summary-item-price {
+            font-weight: 800;
+            color: var(--chocolate);
+        }
+        .card-input-wrap {
+            margin-bottom: 1rem;
+        }

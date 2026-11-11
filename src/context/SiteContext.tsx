@@ -1,0 +1,381 @@
+'use client';
+
+import React, {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
+import { defaultProducts } from '@/lib/data';
+import { KEYS, lsGet, lsRemove, lsSet, ssGet, ssRemove, ssSet } from '@/lib/storage';
+import {
+  generateOTP,
+  showBrowserNotification,
+  sortedReviews,
+} from '@/lib/utils';
+import type {
+  AdminAuth,
+  AdminSecurity,
+  CartItem,
+  ContactMessage,
+  Customer,
+  NotificationRecord,
+  Product,
+  Review,
+} from '@/lib/types';
+
+export interface ToastState {
+  title: string;
+  message: string;
+  visible: boolean;
+}
+
+interface SiteContextValue {
+  ready: boolean;
+  products: Product[];
+  setProducts: React.Dispatch<React.SetStateAction<Product[]>>;
+  cart: CartItem[];
+  cartCount: number;
+  cartTotal: number;
+  cartOpen: boolean;
+  setCartOpen: (v: boolean) => void;
+  addToCart: (productId: string, quantity?: number, showDrawer?: boolean) => void;
+  removeFromCart: (productId: string) => void;
+  updateQuantity: (productId: string, change: number) => void;
+  clearCart: () => void;
+  customers: Customer[];
+  setCustomers: React.Dispatch<React.SetStateAction<Customer[]>>;
+  currentCustomer: Customer | null;
+  setCurrentCustomer: (c: Customer | null) => void;
+  syncCustomer: (customer: Customer) => void;
+  reviews: Review[];
+  setReviews: React.Dispatch<React.SetStateAction<Review[]>>;
+  contactMessages: ContactMessage[];
+  setContactMessages: React.Dispatch<React.SetStateAction<ContactMessage[]>>;
+  notificationHistory: NotificationRecord[];
+  setNotificationHistory: React.Dispatch<React.SetStateAction<NotificationRecord[]>>;
+  loginModalOpen: boolean;
+  setLoginModalOpen: (v: boolean) => void;
+  loginTab: 'login' | 'register';
+  setLoginTab: (t: 'login' | 'register') => void;
+  toast: ToastState;
+  showToast: (title: string, message: string) => void;
+  // auth
+  handleLogin: (mobile: string) => void;
+  handleRegister: (mobile: string, displayName: string) => void;
+  handleLogout: () => void;
+  // admin
+  adminLoggedIn: boolean;
+  setAdminLoggedIn: (v: boolean) => void;
+  adminAuth: AdminAuth;
+  setAdminAuth: (a: AdminAuth) => void;
+  adminSecurity: AdminSecurity;
+  setAdminSecurity: (s: AdminSecurity) => void;
+  addSecurityActivity: (action: string, status: string) => void;
+  sendOtpEmail: (email: string) => Promise<{ success: boolean; error?: string }>;
+  verifyOtpEmail: (email: string, otp: string) => Promise<{ success: boolean; error?: string; attemptsRemaining?: number }>;
+  // misc
+  scrollToShop: () => void;
+}
+
+const SiteContext = createContext<SiteContextValue | null>(null);
+
+export function useSite() {
+  const ctx = useContext(SiteContext);
+  if (!ctx) throw new Error('useSite must be used within SiteProvider');
+  return ctx;
+}
+
+function generateCustomerId(customers: Customer[]): string {
+  const maxId = customers.reduce((max, c) => {
+    const num = parseInt(c.customerId.replace('FR-', ''), 10);
+    return num > max ? num : max;
+  }, 0);
+  return `FR-${String(maxId + 1).padStart(4, '0')}`;
+}
+
+function generateUserId(customers: Customer[]): string {
+  const existing = customers.map((c) => c.userId);
+  let userId: string;
+  do {
+    userId = `USER ${Math.floor(Math.random() * 900) + 10}`;
+  } while (existing.includes(userId));
+  return userId;
+}
+
+export function SiteProvider({ children }: { children: React.ReactNode }) {
+  const [ready, setReady] = useState(false);
+  const [products, setProducts] = useState<Product[]>(defaultProducts);
+  const [cart, setCart] = useState<CartItem[]>([]);
+  const [cartOpen, setCartOpen] = useState(false);
+  const [customers, setCustomers] = useState<Customer[]>([]);
+  const [currentCustomer, setCurrentCustomerState] = useState<Customer | null>(null);
+  const [reviews, setReviews] = useState<Review[]>([]);
+  const [contactMessages, setContactMessages] = useState<ContactMessage[]>([]);
+  const [notificationHistory, setNotificationHistory] = useState<NotificationRecord[]>([]);
+  const [loginModalOpen, setLoginModalOpen] = useState(false);
+  const [loginTab, setLoginTab] = useState<'login' | 'register'>('login');
+  const [toast, setToast] = useState<ToastState>({ title: '', message: '', visible: false });
+  const [adminLoggedIn, setAdminLoggedIn] = useState(false);
+  const [adminAuth, setAdminAuth] = useState<AdminAuth>({ username: 'admin', password: 'admin123' });
+  const [adminSecurity, setAdminSecurity] = useState<AdminSecurity>({ username: 'admin' });
+  const toastTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  // Load all localStorage state on mount (client only)
+  useEffect(() => {
+    const storedProducts = lsGet<Product[] | null>(KEYS.products, null);
+    if (!storedProducts || storedProducts.length === 0) {
+      lsSet(KEYS.products, defaultProducts);
+      setProducts(defaultProducts);
+    } else {
+      // migrate old asset paths to /images/
+      const migrated = storedProducts.map((p) => ({
+        ...p,
+        image: (p.image || '').replace(/^assets\//, '/images/'),
+      }));
+      setProducts(migrated);
+    }
+
+    setCart(lsGet<CartItem[]>(KEYS.cart, []));
+    setCustomers(lsGet<Customer[]>(KEYS.customers, []));
+    setCurrentCustomerState(lsGet<Customer | null>(KEYS.currentCustomer, null));
+
+    // reviews v2 migration (same as main.js)
+    if (!localStorage.getItem(KEYS.reviewsV2)) {
+      localStorage.removeItem(KEYS.reviews);
+      localStorage.setItem(KEYS.reviewsV2, '1');
+    }
+    setReviews(lsGet<Review[]>(KEYS.reviews, []));
+    setContactMessages(lsGet<ContactMessage[]>(KEYS.contactMessages, []));
+    setNotificationHistory(lsGet<NotificationRecord[]>(KEYS.notificationHistory, []));
+
+    // admin auth/security init (same defaults as AdminHomepage.html)
+    const storedAuth = lsGet<AdminAuth | null>(KEYS.adminAuth, null);
+    if (storedAuth) setAdminAuth(storedAuth);
+    else lsSet(KEYS.adminAuth, { username: 'admin', password: 'admin123' });
+
+    const storedSec = lsGet<AdminSecurity | null>(KEYS.adminSecurity, null);
+    if (storedSec) setAdminSecurity(storedSec);
+    else {
+      const now = new Date();
+      const sec: AdminSecurity = {
+        username: 'admin',
+        adminEmail: 'fruitingonaturals@gmail.com',
+        recoveryEmail: 'fruitingonaturals@gmail.com',
+        lastEmailUpdated: `${now.toLocaleDateString()}, ${now.toLocaleTimeString()}`,
+        otpEnabled: false,
+        lastPasswordChanged: null,
+        passwordChangeCount: 0,
+        passwordResetCount: 0,
+        lastSuccessfulLogin: null,
+        failedLoginCount: 0,
+        loginHistory: [
+          { date: now.toLocaleDateString(), time: now.toLocaleTimeString(), action: 'Admin Email Updated', status: 'Success' },
+        ],
+        otp: { enabled: true, expiry: 300, maxAttempts: 5, maxResend: 3 },
+      };
+      lsSet(KEYS.adminSecurity, sec);
+      setAdminSecurity(sec);
+    }
+
+    setAdminLoggedIn(ssGet(KEYS.adminLoggedIn) === 'true');
+    setReady(true);
+  }, []);
+
+  // Persist helpers
+  useEffect(() => { if (ready) lsSet(KEYS.products, products); }, [products, ready]);
+  useEffect(() => { if (ready) lsSet(KEYS.cart, cart); }, [cart, ready]);
+  useEffect(() => { if (ready) lsSet(KEYS.customers, customers); }, [customers, ready]);
+  useEffect(() => { if (ready) lsSet(KEYS.reviews, reviews); }, [reviews, ready]);
+  useEffect(() => { if (ready) lsSet(KEYS.contactMessages, contactMessages); }, [contactMessages, ready]);
+  useEffect(() => { if (ready) lsSet(KEYS.notificationHistory, notificationHistory); }, [notificationHistory, ready]);
+  useEffect(() => { if (ready) lsSet(KEYS.adminAuth, adminAuth); }, [adminAuth, ready]);
+  useEffect(() => { if (ready) lsSet(KEYS.adminSecurity, adminSecurity); }, [adminSecurity, ready]);
+
+  const showToast = useCallback((title: string, message: string) => {
+    if (toastTimer.current) clearTimeout(toastTimer.current);
+    setToast({ title, message, visible: true });
+    toastTimer.current = setTimeout(() => setToast((t) => ({ ...t, visible: false })), 3000);
+  }, []);
+
+  const setCurrentCustomer = useCallback((c: Customer | null) => {
+    setCurrentCustomerState(c);
+    if (c) lsSet(KEYS.currentCustomer, c);
+    else lsRemove(KEYS.currentCustomer);
+  }, []);
+
+  // Keep customers[] in sync when currentCustomer object is mutated
+  const syncCustomer = useCallback((customer: Customer) => {
+    setCurrentCustomerState(customer);
+    lsSet(KEYS.currentCustomer, customer);
+    setCustomers((prev) => {
+      const idx = prev.findIndex((c) => c.customerId === customer.customerId);
+      const next = idx > -1 ? prev.map((c) => (c.customerId === customer.customerId ? customer : c)) : [...prev, customer];
+      return next;
+    });
+  }, []);
+
+  const cartCount = useMemo(() => cart.reduce((t, i) => t + i.qty, 0), [cart]);
+  const cartTotal = useMemo(() => cart.reduce((s, i) => s + i.price * i.qty, 0), [cart]);
+
+  const addToCart = useCallback((productId: string, quantity = 1, showDrawer = true) => {
+    setCart((prev) => {
+      const product = products.find((p) => p.id === productId);
+      if (!product) return prev;
+      const idx = prev.findIndex((i) => i.id === productId);
+      if (idx > -1) {
+        const next = prev.slice();
+        next[idx] = { ...next[idx], qty: next[idx].qty + quantity };
+        return next;
+      }
+      return [...prev, { id: product.id, name: product.name, price: product.price, weight: product.weight, image: product.image, qty: quantity }];
+    });
+    if (showDrawer) setCartOpen(true);
+  }, [products]);
+
+  const removeFromCart = useCallback((productId: string) => {
+    setCart((prev) => prev.filter((i) => i.id !== productId));
+  }, []);
+
+  const updateQuantity = useCallback((productId: string, change: number) => {
+    setCart((prev) => {
+      const item = prev.find((i) => i.id === productId);
+      if (!item) return prev;
+      const qty = item.qty + change;
+      if (qty <= 0) return prev.filter((i) => i.id !== productId);
+      return prev.map((i) => (i.id === productId ? { ...i, qty } : i));
+    });
+  }, []);
+
+  const clearCart = useCallback(() => setCart([]), []);
+
+  // Customer auth (ports handleLogin / handleRegister)
+  const handleLogin = useCallback((mobile: string) => {
+    const mobileRegex = /^[6-9]\d{9}$/;
+    if (!mobileRegex.test(mobile)) {
+      showToast('Error', 'Please enter a valid 10-digit Indian mobile number');
+      return;
+    }
+    const fullMobile = '+91' + mobile;
+    const customer = customers.find((c) => c.mobile === fullMobile);
+    if (customer) {
+      if (customer.status === 'Blocked') {
+        showToast('Error', 'Your account has been blocked. Please contact support.');
+        return;
+      }
+      setCurrentCustomer(customer);
+      setLoginModalOpen(false);
+      showToast('Login Successful', 'Welcome to Fruitingo!');
+      window.location.href = '/account';
+    } else {
+      showToast('Error', 'Mobile number not registered. Please register first.');
+    }
+  }, [customers, showToast, setCurrentCustomer]);
+
+  const handleRegister = useCallback((mobile: string, displayName: string) => {
+    const mobileRegex = /^[6-9]\d{9}$/;
+    if (!mobileRegex.test(mobile)) {
+      showToast('Error', 'Please enter a valid 10-digit Indian mobile number');
+      return;
+    }
+    const fullMobile = '+91' + mobile;
+    if (customers.find((c) => c.mobile === fullMobile)) {
+      showToast('Error', 'This mobile number is already registered. Please login.');
+      return;
+    }
+    const now = new Date();
+    const newCustomer: Customer = {
+      customerId: generateCustomerId(customers),
+      userId: generateUserId(customers),
+      mobile: fullMobile,
+      displayName,
+      email: '',
+      gender: '',
+      dob: '',
+      joinedDate: now.toLocaleDateString(),
+      joinedTime: now.toLocaleTimeString(),
+      status: 'Active',
+      addresses: [],
+      wishlist: [],
+      orders: [],
+      notifications: [],
+    };
+    setCustomers((prev) => [...prev, newCustomer]);
+    setCurrentCustomer(newCustomer);
+    setLoginModalOpen(false);
+    showToast('Registration Successful', 'Welcome to Fruitingo!');
+    window.location.href = '/account';
+  }, [customers, showToast, setCurrentCustomer]);
+
+  const handleLogout = useCallback(() => {
+    setCurrentCustomer(null);
+    showToast('Logged Out', 'You have been logged out successfully');
+    window.location.href = '/';
+  }, [showToast, setCurrentCustomer]);
+
+  // Admin auth/security
+  const addSecurityActivity = useCallback((action: string, status: string) => {
+    setAdminSecurity((prev) => {
+      const now = new Date();
+      const history = prev.loginHistory ? [...prev.loginHistory] : [];
+      history.unshift({ date: now.toLocaleDateString(), time: now.toLocaleTimeString(), action, status });
+      return { ...prev, loginHistory: history.slice(0, 50) };
+    });
+  }, []);
+
+  const sendOtpEmail = useCallback(async (email: string) => {
+    try {
+      const res = await fetch('/api/send-otp', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email, action: 'send' }),
+      });
+      const result = await res.json();
+      return result.success ? { success: true } : { success: false, error: result.error || 'Failed to send verification code' };
+    } catch {
+      return { success: false, error: 'Network error. Please try again later.' };
+    }
+  }, []);
+
+  const verifyOtpEmail = useCallback(async (email: string, otp: string) => {
+    try {
+      const res = await fetch('/api/send-otp', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email, action: 'verify', otp }),
+      });
+      const result = await res.json();
+      return result.success
+        ? { success: true }
+        : { success: false, error: result.error || 'Invalid OTP', attemptsRemaining: result.attemptsRemaining };
+    } catch {
+      return { success: false, error: 'Network error. Please try again later.' };
+    }
+  }, []);
+
+  const scrollToShop = useCallback(() => {
+    document.getElementById('shop')?.scrollIntoView({ behavior: 'smooth' });
+  }, []);
+
+  const value: SiteContextValue = {
+    ready, products, setProducts, cart, cartCount, cartTotal, cartOpen, setCartOpen,
+    addToCart, removeFromCart, updateQuantity, clearCart,
+    customers, setCustomers, currentCustomer, setCurrentCustomer, syncCustomer,
+    reviews, setReviews, contactMessages, setContactMessages, notificationHistory, setNotificationHistory,
+    loginModalOpen, setLoginModalOpen, loginTab, setLoginTab,
+    toast, showToast,
+    handleLogin, handleRegister, handleLogout,
+    adminLoggedIn, setAdminLoggedIn, adminAuth, setAdminAuth, adminSecurity, setAdminSecurity,
+    addSecurityActivity, sendOtpEmail, verifyOtpEmail,
+    scrollToShop,
+  };
+
+  return <SiteContext.Provider value={value}>{children}</SiteContext.Provider>;
+}
+
+// Re-export for convenience
+export { generateOTP, showBrowserNotification, sortedReviews };
+export { ssRemove };

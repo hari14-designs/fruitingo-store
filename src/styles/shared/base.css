@@ -1,0 +1,58 @@
+@import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap');
+
+:root {
+    --primary: #D4AF37; /* Golden */
+    --primary-hover: #C5A030;
+    --secondary: #0F5132; /* Deep Green */
+    --secondary-hover: #146c43;
+    --dark: #0F5132; /* Deep Green Text */
+    --chocolate: #0F5132; /* Deep Green Text */
+    --cream: #FFFFFF; /* White */
+    --sand: #F8FAF8; /* White with subtle green tint */
+    --white: #FFFFFF;
+    --gray-light: #F0F5F1; /* White/Green tint */
+    --gray-muted: #6b8f71; /* Green muted */
+    --gray-dark: #1e392a; /* Dark green */
+    --border-color: #D4AF37; /* Golden borders */
+    --shadow-sm: 0 1px 2px 0 rgba(15, 81, 50, 0.05);
+    --shadow-md: 0 4px 6px -1px rgba(15, 81, 50, 0.1), 0 2px 4px -1px rgba(15, 81, 50, 0.06);
+    --shadow-lg: 0 10px 15px -3px rgba(15, 81, 50, 0.1), 0 4px 6px -2px rgba(15, 81, 50, 0.05);
+    --shadow-glow: 0 0 20px rgba(212, 175, 55, 0.3); /* Golden glow */
+    --neu-light: 8px 8px 16px rgba(11, 93, 59, 0.12), -8px -8px 16px #ffffff;
+    --neu-light-hover: 12px 12px 22px rgba(11, 93, 59, 0.16), -10px -10px 20px #ffffff;
+    --neu-light-inset: inset 6px 6px 12px rgba(11, 93, 59, 0.10), inset -6px -6px 12px #ffffff;
+    --neu-green: 10px 10px 20px #083d28, -8px -8px 18px #0e7349;
+    --neu-green-hover: 14px 14px 26px #073524, -10px -10px 20px #108054;
+    --neu-green-inset: inset 7px 7px 14px #083d28, inset -6px -6px 12px #0e7349;
+    --neu-gold: 6px 6px 14px rgba(8, 61, 40, 0.28), -5px -5px 12px rgba(255, 248, 220, 0.55);
+    --neu-gold-hover: 8px 8px 16px rgba(8, 61, 40, 0.32), -6px -6px 14px rgba(255, 248, 220, 0.7);
+    --font-main: 'Plus Jakarta Sans', sans-serif;
+    --transition-fast: 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+    --transition-normal: 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    --animation-duration: 700ms;
+    --animation-ease: cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+/* Base Styles */
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+body {
+    font-family: var(--font-main);
+    background-color: var(--cream);
+    color: var(--dark);
+    line-height: 1.6;
+    overflow-x: hidden;
+}
+
+a {
+    color: inherit;
+    text-decoration: none;
+}
+
+button, input, select, textarea {
+    font-family: inherit;
+}

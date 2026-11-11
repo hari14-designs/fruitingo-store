@@ -1,0 +1,193 @@
+/* Footer Section */
+footer {
+    background-color: #184C3A;
+    color: var(--white);
+    padding: 5rem 2rem 2rem 2rem;
+    border-top: 8px solid var(--primary);
+    position: relative;
+    overflow: hidden;
+    isolation: isolate;
+}
+
+footer::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    z-index: 0;
+    background:
+        radial-gradient(ellipse 80% 70% at 12% 100%, rgba(0, 0, 0, 0.12) 0%, transparent 58%),
+        radial-gradient(ellipse 80% 70% at 88% 100%, rgba(0, 0, 0, 0.12) 0%, transparent 58%);
+}
+
+footer::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    z-index: 0;
+    background-image: url('/images/banana-leaf-left.svg'), url('/images/banana-leaf-right.svg');
+    background-repeat: no-repeat, no-repeat;
+    background-position: left -36px bottom -48px, right -36px bottom -48px;
+    background-size: auto 118%, auto 118%;
+}
+
+.footer-container,
+.footer-bottom {
+    position: relative;
+    z-index: 1;
+}
+
+.footer-container {
+    max-width: 1200px;
+    margin: 0 auto;
+    display: grid;
+    grid-template-columns: 1.2fr 0.8fr 0.8fr 1.2fr;
+    gap: 4rem;
+    border-bottom: 1px solid rgba(255,255,255,0.1);
+    padding-bottom: 3rem;
+    margin-bottom: 2rem;
+}
+
+.footer-logo-img {
+    height: 72px;
+    width: auto;
+    object-fit: contain;
+    margin-bottom: 1rem;
+    display: block;
+    filter: brightness(0) invert(1);
+}
+
+.footer-brand h3 {
+    font-size: 1.5rem;
+    font-weight: 800;
+    margin-bottom: 1rem;
+    color: var(--primary);
+}
+
+.footer-brand p {
+    font-size: 0.95rem;
+    color: #E4E4E7;
+    margin-bottom: 1.5rem;
+    opacity: 0.8;
+}
+
+.footer-socials {
+    display: flex;
+    gap: 1rem;
+}
+
+.social-btn {
+    width: 40px;
+    height: 40px;
+    background-color: #184C3A;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--white);
+    box-shadow: none;
+    transition: var(--transition-fast);
+}
+
+.social-btn:hover,
+.social-btn:active {
+    background-color: #D8C27A;
+    color: #0B5D3B;
+    transform: translateY(-2px);
+    box-shadow: var(--neu-gold);
+}
+
+.footer-links h4 {
+    font-size: 1.1rem;
+    font-weight: 700;
+    margin-bottom: 1.25rem;
+    color: var(--primary);
+}
+
+.footer-links ul {
+    list-style: none;
+}
+
+.footer-links ul li {
+    margin-bottom: 0.75rem;
+}
+
+.footer-links ul li a {
+    font-size: 0.95rem;
+    color: #D1D5DB;
+    transition: var(--transition-fast);
+}
+
+.footer-links ul li a:hover {
+    color: var(--primary);
+    padding-left: 4px;
+}
+
+.footer-newsletter h4 {
+    font-size: 1.1rem;
+    font-weight: 700;
+    margin-bottom: 1.25rem;
+    color: var(--primary);
+}
+
+.footer-newsletter p {
+    font-size: 0.95rem;
+    color: #D1D5DB;
+    margin-bottom: 1rem;
+    opacity: 0.8;
+}
+
+.newsletter-form {
+    display: flex;
+    gap: 0.5rem;
+}
+
+.newsletter-form input {
+    flex-grow: 1;
+    background-color: #FFFFFF;
+    border: 1px solid #E5E7EB;
+    border-radius: 12px;
+    padding: 0.75rem 1rem;
+    color: var(--dark);
+    font-size: 0.9rem;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+}
+
+.newsletter-form input::placeholder {
+    color: #9CA3AF;
+}
+
+.newsletter-form input:focus {
+    outline: none;
+    box-shadow: 0 2px 12px rgba(0, 0, 0, 0.12), 0 0 0 2px rgba(212, 175, 55, 0.2);
+    border-color: #D4AF37;
+}
+
+.newsletter-form button {
+    background-color: #D8C27A;
+    color: #0B5D3B;
+    border: none;
+    border-radius: 12px;
+    padding: 0.75rem 1.25rem;
+    font-weight: 700;
+    cursor: pointer;
+    box-shadow: none;
+    transition: var(--transition-fast);
+}
+
+.newsletter-form button:hover,
+.newsletter-form button:active {
+    background-color: var(--primary-hover);
+    box-shadow: var(--neu-gold-hover);
+}
+
+.footer-bottom {
+    max-width: 1200px;
+    margin: 0 auto;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 0.85rem;
+    color: #9CA3AF;
+}

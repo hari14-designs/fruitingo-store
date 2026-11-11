@@ -1,0 +1,316 @@
+'use client';
+
+import { useEffect, useState } from 'react';
+import { useRouter } from 'next/navigation';
+import '@/styles/customer/account.css';
+import { useSite } from '@/context/SiteContext';
+
+type Section = 'dashboard' | 'orders' | 'wishlist' | 'addresses' | 'notifications' | 'details' | 'password';
+
+const SECTIONS: { key: Section; label: string; icon: string }[] = [
+  { key: 'dashboard', label: 'Dashboard', icon: 'fa-gauge' },
+  { key: 'orders', label: 'My Orders', icon: 'fa-box' },
+  { key: 'wishlist', label: 'Wishlist', icon: 'fa-heart' },
+  { key: 'addresses', label: 'Saved Addresses', icon: 'fa-location-dot' },
+  { key: 'notifications', label: 'Notifications', icon: 'fa-bell' },
+  { key: 'details', label: 'Account Details', icon: 'fa-user' },
+  { key: 'password', label: 'Change Password', icon: 'fa-lock' },
+];
+
+export default function AccountPage() {
+  const { currentCustomer, ready, syncCustomer, showToast, handleLogout, addToCart } = useSite();
+  const router = useRouter();
+  const [section, setSection] = useState<Section>('dashboard');
+  const [addrForm, setAddrForm] = useState({ name: '', phone: '', street: '', city: '', district: '', state: '', pincode: '' });
+  const [addrOpen, setAddrOpen] = useState(false);
+  const [details, setDetails] = useState({ displayName: '', email: '', gender: '', dob: '', firstName: '', lastName: '' });
+  const [pw, setPw] = useState({ newPass: '', confirm: '' });
+
+  useEffect(() => {
+    if (ready && !currentCustomer) router.replace('/');
+  }, [ready, currentCustomer, router]);
+
+  useEffect(() => {
+    if (currentCustomer) {
+      setDetails({
+        displayName: currentCustomer.displayName || '',
+        email: currentCustomer.email || '',
+        gender: currentCustomer.gender || '',
+        dob: currentCustomer.dob || '',
+        firstName: '',
+        lastName: '',
+      });
+    }
+  }, [currentCustomer?.customerId]);
+
+  if (!ready || !currentCustomer) {
+    return <div className="account-container"><div className="account-header"><h1>My Account</h1></div></div>;
+  }
+
+  const c = currentCustomer;
+  const orders = c.orders || [];
+  const wishlist = c.wishlist || [];
+  const addresses = c.addresses || [];
+  const notifications = c.notifications || [];
+
+  const saveAddress = (e: React.FormEvent) => {
+    e.preventDefault();
+    const newAddress = { ...addrForm };
+    const updated = { ...c, addresses: [...addresses, newAddress] };
+    syncCustomer(updated);
+    setAddrOpen(false);
+    setAddrForm({ name: '', phone: '', street: '', city: '', district: '', state: '', pincode: '' });
+    showToast('Address Saved', 'Your address has been saved successfully');
+  };
+
+  const deleteAddress = (index: number) => {
+    if (!window.confirm('Are you sure you want to delete this address?')) return;
+    const updated = { ...c, addresses: addresses.filter((_, i) => i !== index) };
+    syncCustomer(updated);
+    showToast('Address Deleted', 'Your address has been deleted');
+  };
+
+  const removeFromWishlist = (productId: string) => {
+    const updated = { ...c, wishlist: wishlist.filter((i) => i.id !== productId) };
+    syncCustomer(updated);
+    showToast('Removed from Wishlist', 'Product has been removed from your wishlist');
+  };
+
+  const saveDetails = (e: React.FormEvent) => {
+    e.preventDefault();
+    const updated = { ...c, displayName: details.displayName, email: details.email, gender: details.gender, dob: details.dob };
+    syncCustomer(updated);
+    showToast('Profile Updated', 'Your profile has been updated successfully');
+  };
+
+  const changePassword = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (pw.newPass.length < 8) {
+      showToast('Error', 'Password must be at least 8 characters long');
+      return;
+    }
+    if (pw.newPass !== pw.confirm) {
+      showToast('Error', 'New password and confirm password do not match');
+      return;
+    }
+    syncCustomer({ ...c, password: pw.newPass });
+    setPw({ newPass: '', confirm: '' });
+    showToast('Password Updated', 'Your password has been changed successfully');
+  };
+
+  const inputCls = 'account-form-input';
+
+  return (
+    <div className="account-container">
+      <div className="account-header">
+        <h1>My Account</h1>
+        <p>Welcome back! Manage your orders, wishlist, and account settings.</p>
+      </div>
+
+      <div className="account-layout">
+        <div className="account-sidebar">
+          <ul className="sidebar-menu">
+            {SECTIONS.map((s) => (
+              <li className="sidebar-item" key={s.key}>
+                <a
+                  href="#"
+                  className={`sidebar-link${section === s.key ? ' active' : ''}`}
+                  onClick={(e) => { e.preventDefault(); setSection(s.key); }}
+                >
+                  <i className={`fa-solid ${s.icon}`}></i> {s.label}
+                </a>
+              </li>
+            ))}
+            <li className="sidebar-item">
+              <a href="#" className="sidebar-link" onClick={(e) => { e.preventDefault(); handleLogout(); }}>
+                <i className="fa-solid fa-right-from-bracket"></i> Logout
+              </a>
+            </li>
+          </ul>
+        </div>
+
+        <div className="account-content">
+          {section === 'dashboard' && (
+            <div id="section-dashboard" className="account-section active">
+              <h2 className="section-title">Dashboard Overview</h2>
+              <div className="dashboard-cards">
+                <div className="stat-card"><div className="stat-icon"><i className="fa-solid fa-box"></i></div><div className="stat-value" id="stat-orders">{orders.length}</div><div className="stat-label">Total Orders</div></div>
+                <div className="stat-card"><div className="stat-icon"><i className="fa-solid fa-heart"></i></div><div className="stat-value" id="stat-wishlist">{wishlist.length}</div><div className="stat-label">Wishlist Items</div></div>
+                <div className="stat-card"><div className="stat-icon"><i className="fa-solid fa-location-dot"></i></div><div className="stat-value" id="stat-addresses">{addresses.length}</div><div className="stat-label">Saved Addresses</div></div>
+                <div className="stat-card"><div className="stat-icon"><i className="fa-solid fa-star"></i></div><div className="stat-value" id="stat-points">{orders.length * 100}</div><div className="stat-label">Reward Points</div></div>
+              </div>
+            </div>
+          )}
+
+          {section === 'orders' && (
+            <div id="section-orders" className="account-section active">
+              <h2 className="section-title">My Orders</h2>
+              <div className="table-wrap">
+                <table className="orders-table">
+                  <thead><tr><th>Order ID</th><th>Date</th><th>Product</th><th>Amount</th><th>Status</th><th>Action</th></tr></thead>
+                  <tbody id="orders-table-body">
+                    {orders.length === 0 ? (
+                      <tr><td colSpan={6} style={{ textAlign: 'center', padding: '2rem', color: 'var(--gray-muted)' }}>No orders yet. Start shopping to see your orders here!</td></tr>
+                    ) : (
+                      orders.map((o) => (
+                        <tr key={o.orderId}>
+                          <td style={{ fontWeight: 700, color: 'var(--chocolate)' }}>{o.orderId}</td>
+                          <td>{o.date}</td>
+                          <td>{o.items.map((i) => i.name).join(', ')}</td>
+                          <td style={{ fontWeight: 800, color: 'var(--chocolate)' }}>₹{o.total}</td>
+                          <td><span className={`status-badge status-${o.status.toLowerCase().replace(' ', '-')}`}>{o.status}</span></td>
+                          <td><button className="btn" style={{ padding: '0.4rem 0.8rem', fontSize: '0.85rem', background: 'var(--secondary)', color: 'var(--white)' }}>View</button></td>
+                        </tr>
+                      ))
+                    )}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          )}
+
+          {section === 'wishlist' && (
+            <div id="section-wishlist" className="account-section active">
+              <h2 className="section-title">My Wishlist</h2>
+              <div className="wishlist-grid" id="wishlist-container">
+                {wishlist.length === 0 ? (
+                  <p style={{ gridColumn: '1/-1', textAlign: 'center', color: 'var(--gray-muted)', padding: '2rem' }}>Your wishlist is empty. Add products you love!</p>
+                ) : (
+                  wishlist.map((item) => (
+                    <div className="wishlist-item" key={item.id}>
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img src={item.image} alt={item.name} />
+                      <div className="wishlist-name">{item.name}</div>
+                      <div className="wishlist-price">₹{item.price}</div>
+                      <div className="wishlist-actions">
+                        <button className="btn btn-primary" style={{ flex: 1, padding: '0.5rem', fontSize: '0.85rem' }} onClick={() => addToCart(item.id, 1, true)}>Add to Cart</button>
+                        <button className="btn" onClick={() => removeFromWishlist(item.id)} style={{ background: 'rgba(239, 68, 68, 0.1)', color: '#EF4444', padding: '0.5rem', fontSize: '0.85rem' }}>Remove</button>
+                      </div>
+                    </div>
+                  ))
+                )}
+              </div>
+            </div>
+          )}
+
+          {section === 'addresses' && (
+            <div id="section-addresses" className="account-section active">
+              <h2 className="section-title">Saved Addresses</h2>
+              <button className="btn btn-primary" onClick={() => setAddrOpen(true)} style={{ marginBottom: '2rem' }}>
+                <i className="fa-solid fa-plus"></i> Add New Address
+              </button>
+              {addrOpen && (
+                <div id="address-form-container" style={{ display: 'block', background: 'var(--sand)', padding: '2rem', borderRadius: '16px', marginBottom: '2rem' }}>
+                  <h3 style={{ color: 'var(--chocolate)', marginBottom: '1.5rem' }}>Add New Address</h3>
+                  <form onSubmit={saveAddress}>
+                    <div className="form-grid">
+                      <div className="account-form-group"><label>Full Name</label><input type="text" className={inputCls} required value={addrForm.name} onChange={(e) => setAddrForm({ ...addrForm, name: e.target.value })} /></div>
+                      <div className="account-form-group"><label>Phone Number</label><input type="tel" className={inputCls} required value={addrForm.phone} onChange={(e) => setAddrForm({ ...addrForm, phone: e.target.value })} /></div>
+                    </div>
+                    <div className="account-form-group"><label>Street Address</label><input type="text" className={inputCls} required value={addrForm.street} onChange={(e) => setAddrForm({ ...addrForm, street: e.target.value })} /></div>
+                    <div className="form-grid">
+                      <div className="account-form-group"><label>City</label><input type="text" className={inputCls} required value={addrForm.city} onChange={(e) => setAddrForm({ ...addrForm, city: e.target.value })} /></div>
+                      <div className="account-form-group"><label>District</label><input type="text" className={inputCls} required value={addrForm.district} onChange={(e) => setAddrForm({ ...addrForm, district: e.target.value })} /></div>
+                    </div>
+                    <div className="form-grid">
+                      <div className="account-form-group"><label>State</label><input type="text" className={inputCls} required value={addrForm.state} onChange={(e) => setAddrForm({ ...addrForm, state: e.target.value })} /></div>
+                      <div className="account-form-group"><label>Pincode</label><input type="text" className={inputCls} required value={addrForm.pincode} onChange={(e) => setAddrForm({ ...addrForm, pincode: e.target.value })} /></div>
+                    </div>
+                    <div style={{ display: 'flex', gap: '1rem' }}>
+                      <button type="submit" className="btn btn-primary">Save Address</button>
+                      <button type="button" className="btn" onClick={() => setAddrOpen(false)} style={{ background: 'var(--gray-light)', color: 'var(--chocolate)' }}>Cancel</button>
+                    </div>
+                  </form>
+                </div>
+              )}
+              <div id="addresses-container">
+                {addresses.length === 0 ? (
+                  <p style={{ textAlign: 'center', color: 'var(--gray-muted)' }}>No saved addresses yet.</p>
+                ) : (
+                  addresses.map((addr, index) => (
+                    <div key={index} style={{ background: 'var(--sand)', padding: '1.5rem', borderRadius: '12px', marginBottom: '1rem', border: '1px solid var(--border-color)' }}>
+                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem' }}>
+                        <h4 style={{ color: 'var(--chocolate)', margin: 0 }}>{addr.name}</h4>
+                        <div>
+                          <button onClick={() => showToast('Info', 'Edit address functionality coming soon!')} style={{ background: 'transparent', border: 'none', color: 'var(--primary)', cursor: 'pointer', marginRight: '0.5rem' }}><i className="fa-solid fa-pen"></i></button>
+                          <button onClick={() => deleteAddress(index)} style={{ background: 'transparent', border: 'none', color: '#EF4444', cursor: 'pointer' }}><i className="fa-solid fa-trash"></i></button>
+                        </div>
+                      </div>
+                      <p style={{ color: 'var(--gray-dark)', marginBottom: '0.5rem' }}>{addr.phone}</p>
+                      <p style={{ color: 'var(--gray-dark)', marginBottom: '0.5rem' }}>{addr.street}, {addr.city}, {addr.district}, {addr.state} - {addr.pincode}</p>
+                    </div>
+                  ))
+                )}
+              </div>
+            </div>
+          )}
+
+          {section === 'notifications' && (
+            <div id="section-notifications" className="account-section active">
+              <h2 className="section-title">Notifications</h2>
+              <div id="notifications-container">
+                {notifications.length === 0 ? (
+                  <p style={{ textAlign: 'center', color: 'var(--gray-muted)' }}>No notifications yet.</p>
+                ) : (
+                  notifications.map((n) => (
+                    <div key={n.id} className={`notification-item${n.read ? '' : ' unread'}`}>
+                      <div className="notification-header">
+                        <span className="notification-title">{n.title}</span>
+                        <span className="notification-date">{n.createdAt}</span>
+                      </div>
+                      <div className="notification-message">{n.message}</div>
+                    </div>
+                  ))
+                )}
+              </div>
+            </div>
+          )}
+
+          {section === 'details' && (
+            <div id="section-details" className="account-section active">
+              <h2 className="section-title">Account Details</h2>
+              <form onSubmit={saveDetails}>
+                <div className="form-grid">
+                  <div className="account-form-group"><label>Customer ID</label><input type="text" className={inputCls} readOnly value={c.customerId} /></div>
+                  <div className="account-form-group"><label>User ID</label><input type="text" className={inputCls} readOnly value={c.userId} /></div>
+                </div>
+                <div className="form-grid">
+                  <div className="account-form-group"><label>Mobile Number</label><input type="tel" className={inputCls} readOnly value={c.mobile} /></div>
+                  <div className="account-form-group"><label>Joined Date</label><input type="text" className={inputCls} readOnly value={c.joinedDate} /></div>
+                </div>
+                <div className="account-form-group"><label>First Name</label><input type="text" className={inputCls} value={details.firstName} onChange={(e) => setDetails({ ...details, firstName: e.target.value })} /></div>
+                <div className="account-form-group"><label>Last Name</label><input type="text" className={inputCls} value={details.lastName} onChange={(e) => setDetails({ ...details, lastName: e.target.value })} /></div>
+                <div className="account-form-group"><label>Display Name</label><input type="text" className={inputCls} required value={details.displayName} onChange={(e) => setDetails({ ...details, displayName: e.target.value })} /></div>
+                <div className="account-form-group"><label>Email</label><input type="email" className={inputCls} value={details.email} onChange={(e) => setDetails({ ...details, email: e.target.value })} /></div>
+                <div className="form-grid">
+                  <div className="account-form-group">
+                    <label>Gender</label>
+                    <select className={inputCls} value={details.gender} onChange={(e) => setDetails({ ...details, gender: e.target.value })}>
+                      <option value="">Select Gender</option>
+                      <option value="Male">Male</option>
+                      <option value="Female">Female</option>
+                      <option value="Other">Other</option>
+                    </select>
+                  </div>
+                  <div className="account-form-group"><label>Date of Birth</label><input type="date" className={inputCls} value={details.dob} onChange={(e) => setDetails({ ...details, dob: e.target.value })} /></div>
+                </div>
+                <button type="submit" className="btn btn-primary" style={{ marginTop: '1rem' }}><i className="fa-solid fa-save"></i> Save Changes</button>
+              </form>
+            </div>
+          )}
+
+          {section === 'password' && (
+            <div id="section-password" className="account-section active">
+              <h2 className="section-title">Change Password</h2>
+              <form onSubmit={changePassword}>
+                <div className="account-form-group"><label>New Password</label><input type="password" className={inputCls} required value={pw.newPass} onChange={(e) => setPw({ ...pw, newPass: e.target.value })} /></div>
+                <div className="account-form-group"><label>Confirm New Password</label><input type="password" className={inputCls} required value={pw.confirm} onChange={(e) => setPw({ ...pw, confirm: e.target.value })} /></div>
+                <button type="submit" className="btn btn-primary"><i className="fa-solid fa-lock"></i> Update Password</button>
+              </form>
+            </div>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}

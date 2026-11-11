@@ -1,0 +1,23 @@
+{
+  "name": "fruitingo",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Fruitingo - Premium Nendran Banana Powder e-commerce",
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "lint": "next lint"
+  },
+  "dependencies": {
+    "next": "^15.5.29",
+    "react": "19.1.1",
+    "react-dom": "19.1.1"
+  },
+  "devDependencies": {
+    "@types/node": "22.15.0",
+    "@types/react": "19.1.13",
+    "@types/react-dom": "19.1.9",
+    "typescript": "5.8.3"
+  }
+}

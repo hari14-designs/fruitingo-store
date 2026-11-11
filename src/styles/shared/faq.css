@@ -1,0 +1,55 @@
+/* FAQs and Accordion */
+.accordion {
+    max-width: 800px;
+    margin: 3rem auto 0 auto;
+}
+
+.accordion-item {
+    background-color: var(--white);
+    border-radius: 16px;
+    margin-bottom: 1rem;
+    box-shadow: var(--neu-light);
+    overflow: hidden;
+    border: none;
+}
+
+.accordion-header {
+    padding: 1.5rem 2rem;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    cursor: pointer;
+    font-weight: 700;
+    color: var(--chocolate);
+    transition: var(--transition-fast);
+}
+
+.accordion-header:hover {
+    background-color: var(--gray-light);
+}
+
+.accordion-header i {
+    transition: transform var(--transition-fast);
+}
+
+.accordion-item.active .accordion-header {
+    background-color: rgba(22, 163, 74, 0.05);
+}
+
+.accordion-item.active .accordion-header i {
+    transform: rotate(180deg);
+}
+
+.accordion-content {
+    max-height: 0;
+    overflow: hidden;
+    transition: max-height var(--transition-normal) ease-out, padding var(--transition-normal);
+    padding: 0 2rem;
+    color: var(--gray-muted);
+    font-size: 0.95rem;
+}
+
+.accordion-item.active .accordion-content {
+    max-height: 200px;
+    padding: 0 2rem 1.5rem 2rem;
+}
