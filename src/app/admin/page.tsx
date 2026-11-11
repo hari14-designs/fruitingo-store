@@ -5,7 +5,7 @@ import { useSite } from '@/context/SiteContext';
 import AdminLogin from '@/features/admin/components/AdminLogin';
 import AdminDashboard from '@/features/admin/components/AdminDashboard';
 import AdminModals from '@/features/admin/components/AdminModals';
-import '@/styles/admin/home.css';
+import '@/features/admin/admin.css';
 
 export default function AdminPage() {
   const { adminLoggedIn } = useSite();
