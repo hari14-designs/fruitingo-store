@@ -10,6 +10,7 @@ import React, {
   useState,
 } from 'react';
 import { defaultProducts } from '@/lib/data';
+import { fetchProducts } from '@/services/products';
 import { KEYS, lsGet, lsRemove, lsSet, ssGet, ssRemove, ssSet } from '@/lib/storage';
 import {
   generateOTP,
@@ -184,6 +185,20 @@ export function SiteProvider({ children }: { children: React.ReactNode }) {
     setAdminLoggedIn(ssGet(KEYS.adminLoggedIn) === 'true');
     setReady(true);
   }, []);
+
+  // Fetch authoritative products from Supabase via API once on mount.
+  // localStorage remains the offline cache/fallback if the API is unavailable.
+  const productsFetched = useRef(false);
+  useEffect(() => {
+    if (!ready || productsFetched.current) return;
+    productsFetched.current = true;
+    fetchProducts().then((res) => {
+      if (res.success && res.data) {
+        setProducts(res.data);
+        lsSet(KEYS.products, res.data);
+      }
+    });
+  }, [ready]);
 
   // Persist helpers
   useEffect(() => { if (ready) lsSet(KEYS.products, products); }, [products, ready]);

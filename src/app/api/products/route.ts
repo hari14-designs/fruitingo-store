@@ -25,6 +25,17 @@ export async function POST(req: NextRequest) {
   try {
     const { upsertProduct } = await import('@/lib/services/repository');
     const body = await req.json();
+    if (!body.name || typeof body.name !== 'string' || !body.name.trim()) {
+      return NextResponse.json({ success: false, error: 'Product name is required' }, { status: 400 });
+    }
+    if (!body.weight || typeof body.weight !== 'string' || !body.weight.trim()) {
+      return NextResponse.json({ success: false, error: 'Product weight is required' }, { status: 400 });
+    }
+    const price = Number(body.price);
+    if (!Number.isFinite(price) || price <= 0) {
+      return NextResponse.json({ success: false, error: 'Valid price is required' }, { status: 400 });
+    }
+    body.price = price;
     const product = await upsertProduct(body);
     return NextResponse.json({ success: true, product });
   } catch (e) {

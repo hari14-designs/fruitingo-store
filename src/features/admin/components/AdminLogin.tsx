@@ -9,11 +9,23 @@ export default function AdminLogin() {
   const [pass, setPass] = useState('');
   const [error, setError] = useState(false);
 
-  const submit = (e: React.FormEvent) => {
+  const submit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (user.trim() === adminAuth.username && pass === adminAuth.password) {
       sessionStorage.setItem('fruitingo_admin_logged_in', 'true');
       setAdminLoggedIn(true);
+      // Also establish a server-side admin session (httpOnly cookie) so
+      // admin API mutations are authorized. Failure here does not block
+      // login — API calls will report errors honestly if unauthorized.
+      try {
+        await fetch('/api/admin/login', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ username: user.trim(), password: pass }),
+        });
+      } catch {
+        // server session unavailable; local admin session still active
+      }
       const now = new Date();
       // update security lastSuccessfulLogin via context setter
       addSecurityActivity('Admin Login', 'Success');

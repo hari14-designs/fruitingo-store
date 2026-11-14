@@ -5,6 +5,7 @@ import { useSite } from '@/context/SiteContext';
 import { escapeHtml, getRatingStarsHTML, sortedReviews } from '@/lib/utils';
 import type { ContactMessage, Customer, NotificationRecord, Order, Product, Review } from '@/lib/types';
 import { DEFAULT_PRODUCT_IMAGE } from '@/lib/data';
+import { createProduct, deleteProduct as apiDeleteProduct, updateProduct } from '@/services/products';
 
 type Tab = 'products' | 'orders' | 'feedback' | 'contact' | 'customers' | 'notifications' | 'security';
 
@@ -60,21 +61,32 @@ function ProductsTab() {
     if (input) input.value = '';
   };
 
-  const saveEdit = (p: Product) => {
+  const saveEdit = async (p: Product) => {
     if (!draft.name || !draft.weight || !draft.price) {
       window.alert('Please fill in all required fields (Name, Weight, Price).');
       return;
     }
     const img = imgPreview || draft.image;
-    setProducts((prev) => prev.map((x) => (x.id === p.id ? { ...x, ...draft, image: img || x.image } : x)));
+    const updated: Product = { ...p, ...draft, image: img || p.image };
+    const res = await updateProduct(p.id, updated);
+    if (!res.success) {
+      showToast('Error', res.error || 'Failed to update product on server.');
+      return;
+    }
+    setProducts((prev) => prev.map((x) => (x.id === p.id ? updated : x)));
     showToast('success', 'Product updated successfully!');
     setEditingId(null);
     setDraft({});
     setImgPreview('');
   };
 
-  const deleteProduct = (id: string) => {
+  const deleteProduct = async (id: string) => {
     if (!window.confirm('Are you sure you want to delete this product?')) return;
+    const res = await apiDeleteProduct(id);
+    if (!res.success) {
+      showToast('Error', res.error || 'Failed to delete product on server.');
+      return;
+    }
     setProducts((prev) => prev.filter((p) => p.id !== id));
     // also remove from cart
     const cartRaw = localStorage.getItem('fruitingo_cart');
@@ -100,7 +112,7 @@ function ProductsTab() {
       window.alert('Please fill in all required fields (Name, Price, Weight).');
       return;
     }
-    const save = (imgDataUrl: string | null) => {
+    const save = async (imgDataUrl: string | null) => {
       const num = (v: string) => (v ? parseFloat(v) : null);
       const newProduct: Product = {
         id: 'fruitingo-' + Date.now(),
@@ -124,17 +136,22 @@ function ProductsTab() {
         storageInstructions: form.storage.trim() || '',
         healthBenefits: form.benefits.trim() ? form.benefits.split(',').map((b) => b.trim()) : [],
       };
-      setProducts((prev) => [...prev, newProduct]);
+      const res = await createProduct(newProduct);
+      if (!res.success) {
+        showToast('Error', res.error || 'Failed to add product on server.');
+        return;
+      }
+      setProducts((prev) => [...prev, res.data || newProduct]);
       setForm(emptyForm);
       showToast('success', 'Product added successfully!');
       addSecurityActivity('Product Added', 'Success');
     };
     if (form.image) {
       const reader = new FileReader();
-      reader.onload = (evt) => save(evt.target?.result as string);
+      reader.onload = (evt) => { void save(evt.target?.result as string); };
       reader.readAsDataURL(form.image);
     } else {
-      save(null);
+      void save(null);
     }
   };
 

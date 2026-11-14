@@ -11,6 +11,12 @@ export async function PUT(req: NextRequest, ctx: { params: Promise<{ id: string 
   const { id } = await ctx.params;
   try {
     const body = await req.json();
+    if (body.name !== undefined && (typeof body.name !== 'string' || !body.name.trim())) {
+      return NextResponse.json({ success: false, error: 'Product name cannot be empty' }, { status: 400 });
+    }
+    if (body.price !== undefined && (!Number.isFinite(Number(body.price)) || Number(body.price) <= 0)) {
+      return NextResponse.json({ success: false, error: 'Valid price is required' }, { status: 400 });
+    }
     const supabase = createServiceClient();
     const { error } = await supabase.from('products').update({
       name: body.name, price: body.price, strike_price: body.strikePrice ?? null,
