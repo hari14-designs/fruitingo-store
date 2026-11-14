@@ -66,7 +66,7 @@ interface SiteContextValue {
   toast: ToastState;
   showToast: (title: string, message: string) => void;
   // auth
-  handleLogin: (mobile: string) => Promise<void>;
+  handleLogin: (mobile: string, password?: string) => Promise<void | 'password_required'>;
   handleRegister: (mobile: string, displayName: string) => Promise<void>;
   handleLogout: () => Promise<void>;
   // admin
@@ -278,7 +278,7 @@ export function SiteProvider({ children }: { children: React.ReactNode }) {
   }, [ready]);
 
   // Customer auth — server-authoritative via /api/auth/*. No localStorage fallback.
-  const handleLogin = useCallback(async (mobile: string) => {
+  const handleLogin = useCallback(async (mobile: string, password?: string) => {
     const mobileRegex = /^[6-9]\d{9}$/;
     if (!mobileRegex.test(mobile)) {
       showToast('Error', 'Please enter a valid 10-digit Indian mobile number');
@@ -288,10 +288,14 @@ export function SiteProvider({ children }: { children: React.ReactNode }) {
       const res = await fetch('/api/auth/login', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ mobile }),
+        body: JSON.stringify({ mobile, ...(password ? { password } : {}) }),
       });
       const result = await res.json();
       if (!res.ok || !result.success) {
+        if (result.code === 'password_required') {
+          showToast('Password Required', 'This account has a password. Please enter it to login.');
+          return 'password_required' as const;
+        }
         showToast('Error', result.error || 'Login failed. Please try again.');
         return;
       }

@@ -24,7 +24,7 @@ export default function AccountPage() {
   const [addrForm, setAddrForm] = useState({ name: '', phone: '', street: '', city: '', district: '', state: '', pincode: '' });
   const [addrOpen, setAddrOpen] = useState(false);
   const [details, setDetails] = useState({ displayName: '', email: '', gender: '', dob: '', firstName: '', lastName: '' });
-  const [pw, setPw] = useState({ newPass: '', confirm: '' });
+  const [pw, setPw] = useState({ current: '', newPass: '', confirm: '' });
   const [saving, setSaving] = useState(false);
 
   useEffect(() => {
@@ -38,8 +38,8 @@ export default function AccountPage() {
         email: currentCustomer.email || '',
         gender: currentCustomer.gender || '',
         dob: currentCustomer.dob || '',
-        firstName: '',
-        lastName: '',
+        firstName: currentCustomer.firstName || '',
+        lastName: currentCustomer.lastName || '',
       });
     }
   }, [currentCustomer?.customerId]);
@@ -85,7 +85,7 @@ export default function AccountPage() {
       const res = await fetch('/api/account/profile', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ displayName: details.displayName, email: details.email, gender: details.gender, dob: details.dob }),
+        body: JSON.stringify({ displayName: details.displayName, firstName: details.firstName, lastName: details.lastName, email: details.email, gender: details.gender, dob: details.dob }),
       });
       const result = await res.json();
       if (!res.ok || !result.success) {
@@ -111,18 +111,22 @@ export default function AccountPage() {
       showToast('Error', 'New password and confirm password do not match');
       return;
     }
+    if (c.hasPassword && !pw.current) {
+      showToast('Error', 'Please enter your current password');
+      return;
+    }
     try {
       const res = await fetch('/api/account/password', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ password: pw.newPass }),
+        body: JSON.stringify({ password: pw.newPass, ...(pw.current ? { currentPassword: pw.current } : {}) }),
       });
       const result = await res.json();
       if (!res.ok || !result.success) {
         showToast('Error', result.error || 'Failed to update password. Please try again.');
         return;
       }
-      setPw({ newPass: '', confirm: '' });
+      setPw({ current: '', newPass: '', confirm: '' });
       showToast('Password Updated', 'Your password has been changed successfully');
     } catch {
       showToast('Error', 'Connection error. Password was not changed.');
@@ -334,6 +338,9 @@ export default function AccountPage() {
             <div id="section-password" className="account-section active">
               <h2 className="section-title">Change Password</h2>
               <form onSubmit={changePassword}>
+                {c.hasPassword && (
+                  <div className="account-form-group"><label>Current Password</label><input type="password" className={inputCls} required value={pw.current} onChange={(e) => setPw({ ...pw, current: e.target.value })} /></div>
+                )}
                 <div className="account-form-group"><label>New Password</label><input type="password" className={inputCls} required value={pw.newPass} onChange={(e) => setPw({ ...pw, newPass: e.target.value })} /></div>
                 <div className="account-form-group"><label>Confirm New Password</label><input type="password" className={inputCls} required value={pw.confirm} onChange={(e) => setPw({ ...pw, confirm: e.target.value })} /></div>
                 <button type="submit" className="btn btn-primary"><i className="fa-solid fa-lock"></i> Update Password</button>

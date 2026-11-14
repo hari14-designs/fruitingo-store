@@ -21,6 +21,9 @@ function validateProfile(body: Record<string, unknown>) {
   if (gender && !GENDERS.has(gender)) return 'Invalid gender';
   const dob = String(body.dob ?? '');
   if (dob && Number.isNaN(Date.parse(dob))) return 'Invalid date of birth';
+  const firstName = String(body.firstName ?? '').trim();
+  const lastName = String(body.lastName ?? '').trim();
+  if (firstName.length > 50 || lastName.length > 50) return 'First/last name must be 50 characters or fewer';
   return null;
 }
 
@@ -40,7 +43,8 @@ export async function GET(req: NextRequest, ctx: { params: Promise<{ path: strin
     if (path[0] === 'profile') {
       const { data } = await supabase.from('customers').select('*').eq('id', s.uuid).single();
       if (!data) return json({ success: false, error: 'Profile not found' }, 404);
-      return json({ success: true, customer: mapCustomer(data) });
+      const customer = mapCustomer(data);
+      return json({ success: true, customer, hasPassword: !!data.password_hash });
     }
     if (path[0] === 'addresses') {
       const { data, error } = await supabase.from('customer_addresses').select('*').eq('customer_id', s.uuid);
@@ -80,6 +84,8 @@ export async function POST(req: NextRequest, ctx: { params: Promise<{ path: stri
         email: String(body.email ?? '').trim() || null,
         gender: String(body.gender ?? '') || null,
         dob: String(body.dob ?? '') || null,
+        first_name: String(body.firstName ?? '').trim() || null,
+        last_name: String(body.lastName ?? '').trim() || null,
         updated_at: new Date().toISOString(),
       }).eq('id', s.uuid).select().single();
       if (error) throw error;

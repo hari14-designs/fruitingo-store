@@ -13,6 +13,8 @@ export default function LoginModal() {
     handleRegister,
   } = useSite();
   const [loginMobile, setLoginMobile] = useState('');
+  const [loginPassword, setLoginPassword] = useState('');
+  const [passwordRequired, setPasswordRequired] = useState(false);
   const [regMobile, setRegMobile] = useState('');
   const [regName, setRegName] = useState('');
 
@@ -46,9 +48,10 @@ export default function LoginModal() {
           <form
             className="login-form active"
             id="login-form"
-            onSubmit={(e) => {
+            onSubmit={async (e) => {
               e.preventDefault();
-              handleLogin(loginMobile.trim());
+              const result = await handleLogin(loginMobile.trim(), passwordRequired ? loginPassword : undefined);
+              if (result === 'password_required') setPasswordRequired(true);
             }}
           >
             <div className="login-input-group">
@@ -67,6 +70,19 @@ export default function LoginModal() {
                 />
               </div>
             </div>
+            {passwordRequired && (
+              <div className="login-input-group">
+                <label>Password</label>
+                <input
+                  type="password"
+                  className="login-input"
+                  placeholder="Enter account password"
+                  required
+                  value={loginPassword}
+                  onChange={(e) => setLoginPassword(e.target.value)}
+                />
+              </div>
+            )}
             <button type="submit" className="login-submit-btn">Login</button>
           </form>
         ) : (

@@ -68,9 +68,13 @@ export async function POST(req: NextRequest, ctx: { params: Promise<{ path: stri
       const { data: cust } = await supabase.from('customers').select('*').eq('mobile', fullMobile).maybeSingle();
       if (!cust) return json({ success: false, error: 'Mobile number not registered. Please register first.' }, 404);
       if (cust.status === 'Blocked') return json({ success: false, error: 'Your account has been blocked. Please contact support.' }, 403);
-      // If a password was set (change-password flow), it is required and enforced
+      // If a password was set (change-password flow), signal the client so it
+      // can prompt for it — keeps mobile-only login working for other accounts.
+      if (cust.password_hash && !password) {
+        return json({ success: false, error: 'Password required for this account', code: 'password_required' }, 401);
+      }
       if (cust.password_hash) {
-        if (!password || !verifyPassword(String(password), cust.password_hash)) {
+        if (!verifyPassword(String(password), cust.password_hash)) {
           return json({ success: false, error: 'Incorrect password' }, 401);
         }
       }
