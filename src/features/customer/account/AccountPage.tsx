@@ -18,17 +18,18 @@ const SECTIONS: { key: Section; label: string; icon: string }[] = [
 ];
 
 export default function AccountPage() {
-  const { currentCustomer, ready, syncCustomer, showToast, handleLogout, addToCart } = useSite();
+  const { currentCustomer, ready, authChecked, syncCustomer, showToast, handleLogout, addToCart } = useSite();
   const router = useRouter();
   const [section, setSection] = useState<Section>('dashboard');
   const [addrForm, setAddrForm] = useState({ name: '', phone: '', street: '', city: '', district: '', state: '', pincode: '' });
   const [addrOpen, setAddrOpen] = useState(false);
   const [details, setDetails] = useState({ displayName: '', email: '', gender: '', dob: '', firstName: '', lastName: '' });
   const [pw, setPw] = useState({ newPass: '', confirm: '' });
+  const [saving, setSaving] = useState(false);
 
   useEffect(() => {
-    if (ready && !currentCustomer) router.replace('/');
-  }, [ready, currentCustomer, router]);
+    if (ready && authChecked && !currentCustomer) router.replace('/');
+  }, [ready, authChecked, currentCustomer, router]);
 
   useEffect(() => {
     if (currentCustomer) {
@@ -43,7 +44,7 @@ export default function AccountPage() {
     }
   }, [currentCustomer?.customerId]);
 
-  if (!ready || !currentCustomer) {
+  if (!ready || !authChecked || !currentCustomer) {
     return <div className="account-container"><div className="account-header"><h1>My Account</h1></div></div>;
   }
 
@@ -76,14 +77,31 @@ export default function AccountPage() {
     showToast('Removed from Wishlist', 'Product has been removed from your wishlist');
   };
 
-  const saveDetails = (e: React.FormEvent) => {
+  const saveDetails = async (e: React.FormEvent) => {
     e.preventDefault();
-    const updated = { ...c, displayName: details.displayName, email: details.email, gender: details.gender, dob: details.dob };
-    syncCustomer(updated);
-    showToast('Profile Updated', 'Your profile has been updated successfully');
+    if (saving) return;
+    setSaving(true);
+    try {
+      const res = await fetch('/api/account/profile', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ displayName: details.displayName, email: details.email, gender: details.gender, dob: details.dob }),
+      });
+      const result = await res.json();
+      if (!res.ok || !result.success) {
+        showToast('Error', result.error || 'Failed to update profile. Please try again.');
+        return;
+      }
+      syncCustomer({ ...c, ...result.customer });
+      showToast('Profile Updated', 'Your profile has been updated successfully');
+    } catch {
+      showToast('Error', 'Connection error. Profile was not saved.');
+    } finally {
+      setSaving(false);
+    }
   };
 
-  const changePassword = (e: React.FormEvent) => {
+  const changePassword = async (e: React.FormEvent) => {
     e.preventDefault();
     if (pw.newPass.length < 8) {
       showToast('Error', 'Password must be at least 8 characters long');
@@ -93,9 +111,22 @@ export default function AccountPage() {
       showToast('Error', 'New password and confirm password do not match');
       return;
     }
-    syncCustomer({ ...c, password: pw.newPass });
-    setPw({ newPass: '', confirm: '' });
-    showToast('Password Updated', 'Your password has been changed successfully');
+    try {
+      const res = await fetch('/api/account/password', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ password: pw.newPass }),
+      });
+      const result = await res.json();
+      if (!res.ok || !result.success) {
+        showToast('Error', result.error || 'Failed to update password. Please try again.');
+        return;
+      }
+      setPw({ newPass: '', confirm: '' });
+      showToast('Password Updated', 'Your password has been changed successfully');
+    } catch {
+      showToast('Error', 'Connection error. Password was not changed.');
+    }
   };
 
   const inputCls = 'account-form-input';

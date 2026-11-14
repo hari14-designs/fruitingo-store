@@ -36,6 +36,7 @@ export interface ToastState {
 
 interface SiteContextValue {
   ready: boolean;
+  authChecked: boolean;
   products: Product[];
   setProducts: React.Dispatch<React.SetStateAction<Product[]>>;
   cart: CartItem[];
@@ -92,6 +93,7 @@ export function useSite() {
 
 export function SiteProvider({ children }: { children: React.ReactNode }) {
   const [ready, setReady] = useState(false);
+  const [authChecked, setAuthChecked] = useState(false);
   const [products, setProducts] = useState<Product[]>(defaultProducts);
   const [cart, setCart] = useState<CartItem[]>([]);
   const [cartOpen, setCartOpen] = useState(false);
@@ -271,7 +273,8 @@ export function SiteProvider({ children }: { children: React.ReactNode }) {
       .catch(() => {
         // API unreachable — do not trust cached customer as authenticated
         setCurrentCustomerState(null);
-      });
+      })
+      .finally(() => setAuthChecked(true));
   }, [ready]);
 
   // Customer auth — server-authoritative via /api/auth/*. No localStorage fallback.
@@ -389,7 +392,7 @@ export function SiteProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const value: SiteContextValue = {
-    ready, products, setProducts, cart, cartCount, cartTotal, cartOpen, setCartOpen,
+    ready, authChecked, products, setProducts, cart, cartCount, cartTotal, cartOpen, setCartOpen,
     addToCart, removeFromCart, updateQuantity, clearCart,
     customers, setCustomers, currentCustomer, setCurrentCustomer, syncCustomer,
     reviews, setReviews, contactMessages, setContactMessages, notificationHistory, setNotificationHistory,

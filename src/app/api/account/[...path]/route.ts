@@ -4,10 +4,25 @@
 export const runtime = 'nodejs';
 
 import { NextRequest, NextResponse } from 'next/server';
-import { getCustomerFromToken, CUSTOMER_SESSION_COOKIE } from '@/lib/auth';
+import { getCustomerFromToken, CUSTOMER_SESSION_COOKIE, mapCustomer, verifyPassword, hashPassword } from '@/lib/auth';
 import { createServiceClient } from '@/lib/supabase/admin';
 
 function json(d: unknown, s = 200) { return NextResponse.json(d, { status: s }); }
+
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const GENDERS = new Set(['Male', 'Female', 'Other']);
+
+function validateProfile(body: Record<string, unknown>) {
+  const displayName = String(body.displayName ?? '').trim();
+  if (!displayName || displayName.length > 100) return 'Display name is required (max 100 characters)';
+  const email = String(body.email ?? '').trim();
+  if (email && !EMAIL_RE.test(email)) return 'Please enter a valid email address';
+  const gender = String(body.gender ?? '');
+  if (gender && !GENDERS.has(gender)) return 'Invalid gender';
+  const dob = String(body.dob ?? '');
+  if (dob && Number.isNaN(Date.parse(dob))) return 'Invalid date of birth';
+  return null;
+}
 
 async function session(req: NextRequest) {
   const token = req.headers.get('authorization')?.replace(/^Bearer\s+/i, '')
@@ -24,7 +39,8 @@ export async function GET(req: NextRequest, ctx: { params: Promise<{ path: strin
   try {
     if (path[0] === 'profile') {
       const { data } = await supabase.from('customers').select('*').eq('id', s.uuid).single();
-      return json({ success: true, customer: data });
+      if (!data) return json({ success: false, error: 'Profile not found' }, 404);
+      return json({ success: true, customer: mapCustomer(data) });
     }
     if (path[0] === 'addresses') {
       const { data, error } = await supabase.from('customer_addresses').select('*').eq('customer_id', s.uuid);
@@ -57,16 +73,28 @@ export async function POST(req: NextRequest, ctx: { params: Promise<{ path: stri
 
   try {
     if (path[0] === 'profile') {
-      const { error } = await supabase.from('customers').update({
-        display_name: body.displayName, email: body.email || null,
-        gender: body.gender || null, dob: body.dob || null,
-      }).eq('id', s.uuid);
+      const err = validateProfile(body);
+      if (err) return json({ success: false, error: err }, 400);
+      const { data, error } = await supabase.from('customers').update({
+        display_name: String(body.displayName).trim(),
+        email: String(body.email ?? '').trim() || null,
+        gender: String(body.gender ?? '') || null,
+        dob: String(body.dob ?? '') || null,
+        updated_at: new Date().toISOString(),
+      }).eq('id', s.uuid).select().single();
       if (error) throw error;
-      return json({ success: true });
+      return json({ success: true, customer: mapCustomer(data) });
     }
     if (path[0] === 'password') {
-      const { hashPassword } = await import('@/lib/auth');
-      const { error } = await supabase.from('customers').update({ password_hash: hashPassword(String(body.password || '')) }).eq('id', s.uuid);
+      const password = String(body.password || '');
+      if (password.length < 8) return json({ success: false, error: 'Password must be at least 8 characters' }, 400);
+      const { data: cust } = await supabase.from('customers').select('password_hash').eq('id', s.uuid).single();
+      if (cust?.password_hash) {
+        if (!body.currentPassword || !verifyPassword(String(body.currentPassword), cust.password_hash)) {
+          return json({ success: false, error: 'Current password is incorrect' }, 403);
+        }
+      }
+      const { error } = await supabase.from('customers').update({ password_hash: hashPassword(password), updated_at: new Date().toISOString() }).eq('id', s.uuid);
       if (error) throw error;
       return json({ success: true });
     }
