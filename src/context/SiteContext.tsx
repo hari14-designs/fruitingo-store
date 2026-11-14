@@ -65,9 +65,9 @@ interface SiteContextValue {
   toast: ToastState;
   showToast: (title: string, message: string) => void;
   // auth
-  handleLogin: (mobile: string) => void;
-  handleRegister: (mobile: string, displayName: string) => void;
-  handleLogout: () => void;
+  handleLogin: (mobile: string) => Promise<void>;
+  handleRegister: (mobile: string, displayName: string) => Promise<void>;
+  handleLogout: () => Promise<void>;
   // admin
   adminLoggedIn: boolean;
   setAdminLoggedIn: (v: boolean) => void;
@@ -88,23 +88,6 @@ export function useSite() {
   const ctx = useContext(SiteContext);
   if (!ctx) throw new Error('useSite must be used within SiteProvider');
   return ctx;
-}
-
-function generateCustomerId(customers: Customer[]): string {
-  const maxId = customers.reduce((max, c) => {
-    const num = parseInt(c.customerId.replace('FR-', ''), 10);
-    return num > max ? num : max;
-  }, 0);
-  return `FR-${String(maxId + 1).padStart(4, '0')}`;
-}
-
-function generateUserId(customers: Customer[]): string {
-  const existing = customers.map((c) => c.userId);
-  let userId: string;
-  do {
-    userId = `USER ${Math.floor(Math.random() * 900) + 10}`;
-  } while (existing.includes(userId));
-  return userId;
 }
 
 export function SiteProvider({ children }: { children: React.ReactNode }) {
@@ -142,7 +125,8 @@ export function SiteProvider({ children }: { children: React.ReactNode }) {
 
     setCart(lsGet<CartItem[]>(KEYS.cart, []));
     setCustomers(lsGet<Customer[]>(KEYS.customers, []));
-    setCurrentCustomerState(lsGet<Customer | null>(KEYS.currentCustomer, null));
+    // currentCustomer is NOT restored from localStorage — only /api/auth/me
+    // (server session) may authenticate a customer.
 
     // reviews v2 migration (same as main.js)
     if (!localStorage.getItem(KEYS.reviewsV2)) {
@@ -267,65 +251,94 @@ export function SiteProvider({ children }: { children: React.ReactNode }) {
 
   const clearCart = useCallback(() => setCart([]), []);
 
-  // Customer auth (ports handleLogin / handleRegister)
-  const handleLogin = useCallback((mobile: string) => {
+  // Restore customer session exclusively via the server. A cached
+  // localStorage customer is display data only — never proof of auth.
+  useEffect(() => {
+    if (!ready) return;
+    fetch('/api/auth/me')
+      .then((r) => (r.ok ? r.json() : null))
+      .then((res) => {
+        if (res?.success && res.customer) {
+          const c = res.customer as Customer;
+          setCurrentCustomerState(c);
+          lsSet(KEYS.currentCustomer, c);
+          setCustomers((prev) => (prev.some((x) => x.customerId === c.customerId) ? prev : [...prev, c]));
+        } else {
+          setCurrentCustomerState(null);
+          lsRemove(KEYS.currentCustomer);
+        }
+      })
+      .catch(() => {
+        // API unreachable — do not trust cached customer as authenticated
+        setCurrentCustomerState(null);
+      });
+  }, [ready]);
+
+  // Customer auth — server-authoritative via /api/auth/*. No localStorage fallback.
+  const handleLogin = useCallback(async (mobile: string) => {
     const mobileRegex = /^[6-9]\d{9}$/;
     if (!mobileRegex.test(mobile)) {
       showToast('Error', 'Please enter a valid 10-digit Indian mobile number');
       return;
     }
-    const fullMobile = '+91' + mobile;
-    const customer = customers.find((c) => c.mobile === fullMobile);
-    if (customer) {
-      if (customer.status === 'Blocked') {
-        showToast('Error', 'Your account has been blocked. Please contact support.');
+    try {
+      const res = await fetch('/api/auth/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ mobile }),
+      });
+      const result = await res.json();
+      if (!res.ok || !result.success) {
+        showToast('Error', result.error || 'Login failed. Please try again.');
         return;
       }
+      const customer = result.customer as Customer;
       setCurrentCustomer(customer);
+      setCustomers((prev) => prev.some((c) => c.customerId === customer.customerId)
+        ? prev.map((c) => (c.customerId === customer.customerId ? { ...c, ...customer } : c))
+        : [...prev, customer]);
       setLoginModalOpen(false);
       showToast('Login Successful', 'Welcome to Fruitingo!');
       window.location.href = '/account';
-    } else {
-      showToast('Error', 'Mobile number not registered. Please register first.');
+    } catch {
+      showToast('Error', 'Connection error. Please check your internet and try again.');
     }
-  }, [customers, showToast, setCurrentCustomer]);
+  }, [showToast, setCurrentCustomer, setLoginModalOpen]);
 
-  const handleRegister = useCallback((mobile: string, displayName: string) => {
+  const handleRegister = useCallback(async (mobile: string, displayName: string) => {
     const mobileRegex = /^[6-9]\d{9}$/;
     if (!mobileRegex.test(mobile)) {
       showToast('Error', 'Please enter a valid 10-digit Indian mobile number');
       return;
     }
-    const fullMobile = '+91' + mobile;
-    if (customers.find((c) => c.mobile === fullMobile)) {
-      showToast('Error', 'This mobile number is already registered. Please login.');
-      return;
+    try {
+      const res = await fetch('/api/auth/register', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ mobile, displayName }),
+      });
+      const result = await res.json();
+      if (!res.ok || !result.success) {
+        showToast('Error', result.error || 'Registration failed. Please try again.');
+        return;
+      }
+      const customer = result.customer as Customer;
+      setCurrentCustomer(customer);
+      setCustomers((prev) => [...prev.filter((c) => c.customerId !== customer.customerId), customer]);
+      setLoginModalOpen(false);
+      showToast('Registration Successful', 'Welcome to Fruitingo!');
+      window.location.href = '/account';
+    } catch {
+      showToast('Error', 'Connection error. Please check your internet and try again.');
     }
-    const now = new Date();
-    const newCustomer: Customer = {
-      customerId: generateCustomerId(customers),
-      userId: generateUserId(customers),
-      mobile: fullMobile,
-      displayName,
-      email: '',
-      gender: '',
-      dob: '',
-      joinedDate: now.toLocaleDateString(),
-      joinedTime: now.toLocaleTimeString(),
-      status: 'Active',
-      addresses: [],
-      wishlist: [],
-      orders: [],
-      notifications: [],
-    };
-    setCustomers((prev) => [...prev, newCustomer]);
-    setCurrentCustomer(newCustomer);
-    setLoginModalOpen(false);
-    showToast('Registration Successful', 'Welcome to Fruitingo!');
-    window.location.href = '/account';
-  }, [customers, showToast, setCurrentCustomer]);
+  }, [showToast, setCurrentCustomer, setLoginModalOpen]);
 
-  const handleLogout = useCallback(() => {
+  const handleLogout = useCallback(async () => {
+    try {
+      await fetch('/api/auth/logout', { method: 'POST' });
+    } catch {
+      // still clear local state below
+    }
     setCurrentCustomer(null);
     showToast('Logged Out', 'You have been logged out successfully');
     window.location.href = '/';
