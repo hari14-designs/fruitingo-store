@@ -107,6 +107,33 @@ export default function AdminModals({ openKind, setOpenKind }: { openKind: Modal
     }, 1000);
   };
 
+  // Server-side password helpers — Supabase admin_users is authoritative.
+  const verifyAdminPassword = async (pwd: string) => {
+    try {
+      const res = await fetch('/api/admin/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ username: adminAuth.username, password: pwd }),
+      });
+      return res.ok;
+    } catch {
+      return false;
+    }
+  };
+
+  const updateServerPassword = async (pwd: string) => {
+    try {
+      const res = await fetch('/api/admin/security/password', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ password: pwd }),
+      });
+      return res.ok;
+    } catch {
+      return false;
+    }
+  };
+
   // ---- Password change ----
   const sendPwOtp = async () => {
     if (pwResends >= 3) { showToast('error', 'Maximum resend attempts reached. Please try again later.'); return; }
@@ -125,7 +152,7 @@ export default function AdminModals({ openKind, setOpenKind }: { openKind: Modal
 
   const submitPassword = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (pwCurrent !== adminAuth.password) {
+    if (!(await verifyAdminPassword(pwCurrent))) {
       showToast('error', 'Current password is incorrect.');
       addSecurityActivity('Password Change Failed', 'Failed - Wrong current password');
       return;
@@ -140,6 +167,11 @@ export default function AdminModals({ openKind, setOpenKind }: { openKind: Modal
     if (pwNew !== pwConfirm) {
       showToast('error', 'Passwords do not match.');
       addSecurityActivity('Password Change Failed', 'Failed - Passwords mismatch');
+      return;
+    }
+    if (!(await updateServerPassword(pwNew))) {
+      showToast('error', 'Failed to update password on server. Please try again.');
+      addSecurityActivity('Password Change Failed', 'Failed - Server error');
       return;
     }
     setAdminAuth({ ...adminAuth, password: pwNew });
@@ -167,7 +199,7 @@ export default function AdminModals({ openKind, setOpenKind }: { openKind: Modal
 
   const submitRecovery = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (recCurrent !== adminAuth.password) {
+    if (!(await verifyAdminPassword(recCurrent))) {
       showToast('error', 'Current password is incorrect.');
       addSecurityActivity('Recovery Email Update Failed', 'Failed - Wrong current password');
       return;
@@ -219,6 +251,11 @@ export default function AdminModals({ openKind, setOpenKind }: { openKind: Modal
     if (fpNew !== fpConfirm) {
       showToast('error', 'Passwords do not match.');
       addSecurityActivity('Password Reset Failed', 'Failed - Passwords mismatch');
+      return;
+    }
+    if (!(await updateServerPassword(fpNew))) {
+      showToast('error', 'Failed to reset password on server. Please try again.');
+      addSecurityActivity('Password Reset Failed', 'Failed - Server error');
       return;
     }
     setAdminAuth({ ...adminAuth, password: fpNew });

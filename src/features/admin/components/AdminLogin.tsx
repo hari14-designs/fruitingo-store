@@ -4,37 +4,41 @@ import { useState } from 'react';
 import { useSite } from '@/context/SiteContext';
 
 export default function AdminLogin() {
-  const { adminAuth, setAdminLoggedIn, addSecurityActivity, showToast } = useSite();
+  const { setAdminLoggedIn, addSecurityActivity } = useSite();
   const [user, setUser] = useState('');
   const [pass, setPass] = useState('');
   const [error, setError] = useState(false);
+  const [busy, setBusy] = useState(false);
 
+  // Server-side Supabase admin credentials are authoritative.
+  // LocalStorage credentials alone can never grant admin access.
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (user.trim() === adminAuth.username && pass === adminAuth.password) {
-      sessionStorage.setItem('fruitingo_admin_logged_in', 'true');
-      setAdminLoggedIn(true);
-      // Also establish a server-side admin session (httpOnly cookie) so
-      // admin API mutations are authorized. Failure here does not block
-      // login — API calls will report errors honestly if unauthorized.
-      try {
-        await fetch('/api/admin/login', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ username: user.trim(), password: pass }),
-        });
-      } catch {
-        // server session unavailable; local admin session still active
+    if (busy) return;
+    setBusy(true);
+    setError(false);
+    try {
+      const res = await fetch('/api/admin/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ username: user.trim(), password: pass }),
+      });
+      const json = await res.json().catch(() => ({}));
+      if (res.ok && json.success) {
+        sessionStorage.setItem('fruitingo_admin_logged_in', 'true');
+        setAdminLoggedIn(true);
+        addSecurityActivity('Admin Login', 'Success');
+        setUser('');
+        setPass('');
+      } else {
+        setError(true);
+        addSecurityActivity('Failed Login Attempt', 'Failed');
       }
-      const now = new Date();
-      // update security lastSuccessfulLogin via context setter
-      addSecurityActivity('Admin Login', 'Success');
-      void now;
-      setUser('');
-      setPass('');
-    } else {
+    } catch {
       setError(true);
       addSecurityActivity('Failed Login Attempt', 'Failed');
+    } finally {
+      setBusy(false);
     }
   };
 
@@ -57,8 +61,8 @@ export default function AdminLogin() {
           <div id="login-error-msg" style={{ color: '#EF4444', fontSize: '0.85rem', marginTop: '1rem', display: error ? 'block' : 'none', fontWeight: 600 }}>
             <i className="fa-solid fa-circle-exclamation"></i> Invalid username or password.
           </div>
-          <button type="submit" className="btn btn-primary" style={{ width: '100%', padding: '1rem', borderRadius: '12px', marginTop: '2rem', justifyContent: 'center' }}>
-            Login to Dashboard
+          <button type="submit" className="btn btn-primary" style={{ width: '100%', padding: '1rem', borderRadius: '12px', marginTop: '2rem', justifyContent: 'center' }} disabled={busy}>
+            {busy ? 'Signing in…' : 'Login to Dashboard'}
           </button>
           <div style={{ textAlign: 'right', marginTop: '1rem' }}>
             <a

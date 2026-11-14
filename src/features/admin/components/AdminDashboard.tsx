@@ -1010,8 +1010,15 @@ export default function AdminDashboard({ onOpenPassword, onOpenRecovery }: { onO
     showToast('success', 'Admin email updated successfully');
   };
 
-  const logout = () => {
+  const logout = async () => {
     addSecurityActivity('Admin Logout', 'Success');
+    // Destroy the server-side session (httpOnly cookie + DB row) so the
+    // token cannot be reused after logout.
+    try {
+      await fetch('/api/admin/logout', { method: 'POST' });
+    } catch {
+      // local logout proceeds regardless
+    }
     sessionStorage.removeItem('fruitingo_admin_logged_in');
     setAdminLoggedIn(false);
   };
