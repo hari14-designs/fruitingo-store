@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import '@/features/customer/account/account.css';
 import { useSite } from '@/context/SiteContext';
+import type { Address } from '@/lib/types';
 
 type Section = 'dashboard' | 'orders' | 'wishlist' | 'addresses' | 'notifications' | 'details' | 'password';
 
@@ -23,6 +24,8 @@ export default function AccountPage() {
   const [section, setSection] = useState<Section>('dashboard');
   const [addrForm, setAddrForm] = useState({ name: '', phone: '', street: '', city: '', district: '', state: '', pincode: '' });
   const [addrOpen, setAddrOpen] = useState(false);
+  const [editingAddrId, setEditingAddrId] = useState<string | null>(null);
+  const [serverAddresses, setServerAddresses] = useState<Address[] | null>(null);
   const [details, setDetails] = useState({ displayName: '', email: '', gender: '', dob: '', firstName: '', lastName: '' });
   const [pw, setPw] = useState({ current: '', newPass: '', confirm: '' });
   const [saving, setSaving] = useState(false);
@@ -41,7 +44,18 @@ export default function AccountPage() {
         firstName: currentCustomer.firstName || '',
         lastName: currentCustomer.lastName || '',
       });
+      // Fetch authoritative addresses; localStorage copy is display fallback
+      fetch('/api/account/addresses')
+        .then((r) => (r.ok ? r.json() : null))
+        .then((res) => {
+          if (res?.success && Array.isArray(res.addresses)) {
+            setServerAddresses(res.addresses);
+            syncCustomer({ ...currentCustomer, addresses: res.addresses });
+          }
+        })
+        .catch(() => {});
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [currentCustomer?.customerId]);
 
   if (!ready || !authChecked || !currentCustomer) {
@@ -51,24 +65,90 @@ export default function AccountPage() {
   const c = currentCustomer;
   const orders = c.orders || [];
   const wishlist = c.wishlist || [];
-  const addresses = c.addresses || [];
+  const addresses: Address[] = serverAddresses ?? c.addresses ?? [];
   const notifications = c.notifications || [];
 
-  const saveAddress = (e: React.FormEvent) => {
-    e.preventDefault();
-    const newAddress = { ...addrForm };
-    const updated = { ...c, addresses: [...addresses, newAddress] };
-    syncCustomer(updated);
-    setAddrOpen(false);
-    setAddrForm({ name: '', phone: '', street: '', city: '', district: '', state: '', pincode: '' });
-    showToast('Address Saved', 'Your address has been saved successfully');
+  const persistAddresses = (list: Address[]) => {
+    setServerAddresses(list);
+    syncCustomer({ ...c, addresses: list });
   };
 
-  const deleteAddress = (index: number) => {
+  const saveAddress = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const payload = { ...addrForm };
+    try {
+      const res = await fetch(editingAddrId ? `/api/account/addresses/${editingAddrId}` : '/api/account/addresses', {
+        method: editingAddrId ? 'PATCH' : 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      });
+      const result = await res.json();
+      if (!res.ok || !result.success) {
+        showToast('Error', result.error || 'Failed to save address. Please try again.');
+        return;
+      }
+      const saved: Address = result.address;
+      const list = editingAddrId
+        ? addresses.map((a) => (a.id === editingAddrId ? { ...a, ...saved } : a))
+        : [...addresses, saved];
+      persistAddresses(list);
+      setAddrOpen(false);
+      setEditingAddrId(null);
+      setAddrForm({ name: '', phone: '', street: '', city: '', district: '', state: '', pincode: '' });
+      showToast('Address Saved', 'Your address has been saved successfully');
+    } catch {
+      showToast('Error', 'Connection error. Address was not saved.');
+    }
+  };
+
+  const startEditAddress = (addr: Address) => {
+    if (!addr.id) return;
+    setEditingAddrId(addr.id);
+    setAddrForm({ name: addr.name, phone: addr.phone, street: addr.street, city: addr.city, district: addr.district, state: addr.state, pincode: addr.pincode });
+    setAddrOpen(true);
+  };
+
+  const cancelAddressForm = () => {
+    setAddrOpen(false);
+    setEditingAddrId(null);
+    setAddrForm({ name: '', phone: '', street: '', city: '', district: '', state: '', pincode: '' });
+  };
+
+  const setDefaultAddress = async (addr: Address) => {
+    if (!addr.id || addr.isDefault) return;
+    try {
+      const res = await fetch(`/api/account/addresses/${addr.id}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ isDefault: true }),
+      });
+      const result = await res.json();
+      if (!res.ok || !result.success) {
+        showToast('Error', result.error || 'Failed to set default address.');
+        return;
+      }
+      persistAddresses(addresses.map((a) => ({ ...a, isDefault: a.id === addr.id })));
+      showToast('Default Address', 'Default delivery address updated');
+    } catch {
+      showToast('Error', 'Connection error. Please try again.');
+    }
+  };
+
+  const deleteAddress = async (addr: Address) => {
+    if (!addr.id) return;
     if (!window.confirm('Are you sure you want to delete this address?')) return;
-    const updated = { ...c, addresses: addresses.filter((_, i) => i !== index) };
-    syncCustomer(updated);
-    showToast('Address Deleted', 'Your address has been deleted');
+    try {
+      const res = await fetch(`/api/account/addresses/${addr.id}`, { method: 'DELETE' });
+      const result = await res.json();
+      if (!res.ok || !result.success) {
+        showToast('Error', result.error || 'Failed to delete address.');
+        return;
+      }
+      persistAddresses(addresses.filter((a) => a.id !== addr.id));
+      showToast('Address Deleted', 'Your address has been deleted');
+    } catch {
+      showToast('Error', 'Connection error. Address was not deleted.');
+    }
   };
 
   const removeFromWishlist = (productId: string) => {
@@ -231,12 +311,12 @@ export default function AccountPage() {
           {section === 'addresses' && (
             <div id="section-addresses" className="account-section active">
               <h2 className="section-title">Saved Addresses</h2>
-              <button className="btn btn-primary" onClick={() => setAddrOpen(true)} style={{ marginBottom: '2rem' }}>
+              <button className="btn btn-primary" onClick={() => { setEditingAddrId(null); setAddrForm({ name: '', phone: '', street: '', city: '', district: '', state: '', pincode: '' }); setAddrOpen(true); }} style={{ marginBottom: '2rem' }}>
                 <i className="fa-solid fa-plus"></i> Add New Address
               </button>
               {addrOpen && (
                 <div id="address-form-container" style={{ display: 'block', background: 'var(--sand)', padding: '2rem', borderRadius: '16px', marginBottom: '2rem' }}>
-                  <h3 style={{ color: 'var(--chocolate)', marginBottom: '1.5rem' }}>Add New Address</h3>
+                  <h3 style={{ color: 'var(--chocolate)', marginBottom: '1.5rem' }}>{editingAddrId ? 'Edit Address' : 'Add New Address'}</h3>
                   <form onSubmit={saveAddress}>
                     <div className="form-grid">
                       <div className="account-form-group"><label>Full Name</label><input type="text" className={inputCls} required value={addrForm.name} onChange={(e) => setAddrForm({ ...addrForm, name: e.target.value })} /></div>
@@ -252,8 +332,8 @@ export default function AccountPage() {
                       <div className="account-form-group"><label>Pincode</label><input type="text" className={inputCls} required value={addrForm.pincode} onChange={(e) => setAddrForm({ ...addrForm, pincode: e.target.value })} /></div>
                     </div>
                     <div style={{ display: 'flex', gap: '1rem' }}>
-                      <button type="submit" className="btn btn-primary">Save Address</button>
-                      <button type="button" className="btn" onClick={() => setAddrOpen(false)} style={{ background: 'var(--gray-light)', color: 'var(--chocolate)' }}>Cancel</button>
+                      <button type="submit" className="btn btn-primary">{editingAddrId ? 'Update Address' : 'Save Address'}</button>
+                      <button type="button" className="btn" onClick={cancelAddressForm} style={{ background: 'var(--gray-light)', color: 'var(--chocolate)' }}>Cancel</button>
                     </div>
                   </form>
                 </div>
@@ -262,13 +342,19 @@ export default function AccountPage() {
                 {addresses.length === 0 ? (
                   <p style={{ textAlign: 'center', color: 'var(--gray-muted)' }}>No saved addresses yet.</p>
                 ) : (
-                  addresses.map((addr, index) => (
-                    <div key={index} style={{ background: 'var(--sand)', padding: '1.5rem', borderRadius: '12px', marginBottom: '1rem', border: '1px solid var(--border-color)' }}>
+                  addresses.map((addr) => (
+                    <div key={addr.id || addr.name} style={{ background: 'var(--sand)', padding: '1.5rem', borderRadius: '12px', marginBottom: '1rem', border: '1px solid var(--border-color)' }}>
                       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem' }}>
-                        <h4 style={{ color: 'var(--chocolate)', margin: 0 }}>{addr.name}</h4>
+                        <h4 style={{ color: 'var(--chocolate)', margin: 0 }}>
+                          {addr.name}
+                          {addr.isDefault && <span className="stats-badge" style={{ marginLeft: '0.75rem', backgroundColor: 'rgba(212, 175, 55, 0.18)', color: 'var(--chocolate)' }}>Default</span>}
+                        </h4>
                         <div>
-                          <button onClick={() => showToast('Info', 'Edit address functionality coming soon!')} style={{ background: 'transparent', border: 'none', color: 'var(--primary)', cursor: 'pointer', marginRight: '0.5rem' }}><i className="fa-solid fa-pen"></i></button>
-                          <button onClick={() => deleteAddress(index)} style={{ background: 'transparent', border: 'none', color: '#EF4444', cursor: 'pointer' }}><i className="fa-solid fa-trash"></i></button>
+                          {!addr.isDefault && addr.id && (
+                            <button onClick={() => setDefaultAddress(addr)} style={{ background: 'transparent', border: 'none', color: 'var(--secondary)', cursor: 'pointer', marginRight: '0.5rem', fontSize: '0.85rem' }} title="Set as default"><i className="fa-solid fa-star"></i></button>
+                          )}
+                          <button onClick={() => startEditAddress(addr)} style={{ background: 'transparent', border: 'none', color: 'var(--primary)', cursor: 'pointer', marginRight: '0.5rem' }} title="Edit"><i className="fa-solid fa-pen"></i></button>
+                          <button onClick={() => deleteAddress(addr)} style={{ background: 'transparent', border: 'none', color: '#EF4444', cursor: 'pointer' }} title="Delete"><i className="fa-solid fa-trash"></i></button>
                         </div>
                       </div>
                       <p style={{ color: 'var(--gray-dark)', marginBottom: '0.5rem' }}>{addr.phone}</p>

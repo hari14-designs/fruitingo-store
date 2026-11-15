@@ -11,6 +11,35 @@ function json(d: unknown, s = 200) { return NextResponse.json(d, { status: s });
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const GENDERS = new Set(['Male', 'Female', 'Other']);
+const PHONE_RE = /^[6-9]\d{9}$/;
+const PINCODE_RE = /^\d{6}$/;
+
+function validateAddress(body: Record<string, unknown>) {
+  const name = String(body.name ?? '').trim();
+  if (!name || name.length > 100) return 'Name is required (max 100 characters)';
+  const phone = String(body.phone ?? '').trim();
+  if (phone && !PHONE_RE.test(phone)) return 'Phone must be a valid 10-digit Indian mobile number';
+  const pincode = String(body.pincode ?? '').trim();
+  if (pincode && !PINCODE_RE.test(pincode)) return 'Pincode must be a valid 6-digit PIN code';
+  for (const f of ['street', 'city', 'district', 'state']) {
+    if (String(body[f] ?? '').length > 200) return `${f} must be 200 characters or fewer`;
+  }
+  return null;
+}
+
+function mapAddress(r: Record<string, unknown>) {
+  return {
+    id: r.id as string,
+    name: r.name as string,
+    phone: (r.phone as string) || '',
+    street: (r.street as string) || '',
+    city: (r.city as string) || '',
+    district: (r.district as string) || '',
+    state: (r.state as string) || '',
+    pincode: (r.pincode as string) || '',
+    isDefault: !!r.is_default,
+  };
+}
 
 function validateProfile(body: Record<string, unknown>) {
   const displayName = String(body.displayName ?? '').trim();
@@ -47,9 +76,9 @@ export async function GET(req: NextRequest, ctx: { params: Promise<{ path: strin
       return json({ success: true, customer, hasPassword: !!data.password_hash });
     }
     if (path[0] === 'addresses') {
-      const { data, error } = await supabase.from('customer_addresses').select('*').eq('customer_id', s.uuid);
+      const { data, error } = await supabase.from('customer_addresses').select('*').eq('customer_id', s.uuid).order('created_at');
       if (error) throw error;
-      return json({ success: true, addresses: data || [] });
+      return json({ success: true, addresses: (data || []).map(mapAddress) });
     }
     if (path[0] === 'notifications') {
       const { data, error } = await supabase.from('notifications').select('*')
@@ -105,12 +134,15 @@ export async function POST(req: NextRequest, ctx: { params: Promise<{ path: stri
       return json({ success: true });
     }
     if (path[0] === 'addresses') {
-      const { error } = await supabase.from('customer_addresses').insert({
-        customer_id: s.uuid, name: body.name, phone: body.phone, street: body.street,
-        city: body.city, district: body.district, state: body.state, pincode: body.pincode,
-      });
+      const err = validateAddress(body);
+      if (err) return json({ success: false, error: err }, 400);
+      const { data, error } = await supabase.from('customer_addresses').insert({
+        customer_id: s.uuid, name: String(body.name).trim(), phone: body.phone || null,
+        street: body.street || null, city: body.city || null, district: body.district || null,
+        state: body.state || null, pincode: body.pincode || null,
+      }).select().single();
       if (error) throw error;
-      return json({ success: true });
+      return json({ success: true, address: mapAddress(data) });
     }
     return json({ success: false, error: 'Unknown resource' }, 404);
   } catch (e) {
@@ -127,6 +159,31 @@ export async function PATCH(req: NextRequest, ctx: { params: Promise<{ path: str
   const body = await req.json().catch(() => ({}));
 
   try {
+    if (path[0] === 'addresses' && path[1]) {
+      const addressId = path[1];
+      const { data: existing } = await supabase.from('customer_addresses')
+        .select('id').eq('id', addressId).eq('customer_id', s.uuid).maybeSingle();
+      if (!existing) return json({ success: false, error: 'Address not found' }, 404);
+
+      if (body.isDefault === true) {
+        // Atomic: single RPC clears old default + sets new one in one transaction
+        const { error } = await supabase.rpc('set_default_address', { p_customer: s.uuid, p_address: addressId });
+        if (error) throw error;
+        const { data } = await supabase.from('customer_addresses').select('*').eq('id', addressId).single();
+        return json({ success: true, address: mapAddress(data) });
+      }
+
+      const err = validateAddress(body);
+      if (err) return json({ success: false, error: err }, 400);
+      const { data, error } = await supabase.from('customer_addresses').update({
+        name: String(body.name).trim(), phone: body.phone || null,
+        street: body.street || null, city: body.city || null, district: body.district || null,
+        state: body.state || null, pincode: body.pincode || null,
+        updated_at: new Date().toISOString(),
+      }).eq('id', addressId).eq('customer_id', s.uuid).select().single();
+      if (error) throw error;
+      return json({ success: true, address: mapAddress(data) });
+    }
     if (path[0] === 'notifications' && path[1]) {
       // mark all read
       await supabase.from('notifications').update({ read: true })
@@ -152,6 +209,9 @@ export async function DELETE(req: NextRequest, ctx: { params: Promise<{ path: st
   const supabase = createServiceClient();
   try {
     if (path[0] === 'addresses' && path[1]) {
+      const { data: existing } = await supabase.from('customer_addresses')
+        .select('id').eq('id', path[1]).eq('customer_id', s.uuid).maybeSingle();
+      if (!existing) return json({ success: false, error: 'Address not found' }, 404);
       const { error } = await supabase.from('customer_addresses').delete().eq('id', path[1]).eq('customer_id', s.uuid);
       if (error) throw error;
       return json({ success: true });
