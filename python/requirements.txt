@@ -1,0 +1,8 @@
+# Python dependencies for the python/ directory.
+#
+# scripts/ uses only the standard library (os, re) — no packages required.
+#
+# fruitingo_backend/ is a legacy Django stub kept for reference. If it is ever
+# revived, install Django separately, e.g.:
+#   pip install "django>=5,<7"
+# (unpinned on purpose — pin a version before any real use)

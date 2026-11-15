@@ -1,10 +1,10 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { Fragment, useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import '@/features/customer/account/account.css';
 import { useSite } from '@/context/SiteContext';
-import type { Address } from '@/lib/types';
+import type { Address, Order, WishlistItem } from '@/lib/types';
 
 type Section = 'dashboard' | 'orders' | 'wishlist' | 'addresses' | 'notifications' | 'details' | 'password';
 
@@ -26,6 +26,9 @@ export default function AccountPage() {
   const [addrOpen, setAddrOpen] = useState(false);
   const [editingAddrId, setEditingAddrId] = useState<string | null>(null);
   const [serverAddresses, setServerAddresses] = useState<Address[] | null>(null);
+  const [serverOrders, setServerOrders] = useState<Order[] | null>(null);
+  const [serverWishlist, setServerWishlist] = useState<WishlistItem[] | null>(null);
+  const [expandedOrder, setExpandedOrder] = useState<string | null>(null);
   const [details, setDetails] = useState({ displayName: '', email: '', gender: '', dob: '', firstName: '', lastName: '' });
   const [pw, setPw] = useState({ current: '', newPass: '', confirm: '' });
   const [saving, setSaving] = useState(false);
@@ -54,6 +57,26 @@ export default function AccountPage() {
           }
         })
         .catch(() => {});
+      // Fetch authoritative orders; localStorage copy is display fallback
+      fetch('/api/orders?scope=mine')
+        .then((r) => (r.ok ? r.json() : null))
+        .then((res) => {
+          if (res?.success && Array.isArray(res.orders)) {
+            setServerOrders(res.orders);
+            syncCustomer({ ...currentCustomer, orders: res.orders });
+          }
+        })
+        .catch(() => {});
+      // Fetch authoritative wishlist; localStorage copy is display fallback
+      fetch('/api/account/wishlist')
+        .then((r) => (r.ok ? r.json() : null))
+        .then((res) => {
+          if (res?.success && Array.isArray(res.wishlist)) {
+            setServerWishlist(res.wishlist);
+            syncCustomer({ ...currentCustomer, wishlist: res.wishlist });
+          }
+        })
+        .catch(() => {});
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [currentCustomer?.customerId]);
@@ -63,8 +86,8 @@ export default function AccountPage() {
   }
 
   const c = currentCustomer;
-  const orders = c.orders || [];
-  const wishlist = c.wishlist || [];
+  const orders = serverOrders ?? c.orders ?? [];
+  const wishlist = serverWishlist ?? c.wishlist ?? [];
   const addresses: Address[] = serverAddresses ?? c.addresses ?? [];
   const notifications = c.notifications || [];
 
@@ -151,10 +174,26 @@ export default function AccountPage() {
     }
   };
 
-  const removeFromWishlist = (productId: string) => {
-    const updated = { ...c, wishlist: wishlist.filter((i) => i.id !== productId) };
-    syncCustomer(updated);
-    showToast('Removed from Wishlist', 'Product has been removed from your wishlist');
+  const removeFromWishlist = async (productId: string) => {
+    const list = wishlist.filter((i) => i.id !== productId);
+    try {
+      const res = await fetch('/api/account/wishlist', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ wishlist: list }),
+      });
+      const result = await res.json();
+      if (!res.ok || !result.success) {
+        showToast('Error', result.error || 'Failed to update wishlist.');
+        return;
+      }
+      const saved = Array.isArray(result.wishlist) ? result.wishlist : list;
+      setServerWishlist(saved);
+      syncCustomer({ ...c, wishlist: saved });
+      showToast('Removed from Wishlist', 'Product has been removed from your wishlist');
+    } catch {
+      showToast('Error', 'Connection error. Wishlist was not updated.');
+    }
   };
 
   const saveDetails = async (e: React.FormEvent) => {
@@ -268,14 +307,31 @@ export default function AccountPage() {
                       <tr><td colSpan={6} style={{ textAlign: 'center', padding: '2rem', color: 'var(--gray-muted)' }}>No orders yet. Start shopping to see your orders here!</td></tr>
                     ) : (
                       orders.map((o) => (
-                        <tr key={o.orderId}>
-                          <td style={{ fontWeight: 700, color: 'var(--chocolate)' }}>{o.orderId}</td>
-                          <td>{o.date}</td>
-                          <td>{o.items.map((i) => i.name).join(', ')}</td>
-                          <td style={{ fontWeight: 800, color: 'var(--chocolate)' }}>₹{o.total}</td>
-                          <td><span className={`status-badge status-${o.status.toLowerCase().replace(' ', '-')}`}>{o.status}</span></td>
-                          <td><button className="btn" style={{ padding: '0.4rem 0.8rem', fontSize: '0.85rem', background: 'var(--secondary)', color: 'var(--white)' }}>View</button></td>
-                        </tr>
+                        <Fragment key={o.orderId}>
+                          <tr>
+                            <td style={{ fontWeight: 700, color: 'var(--chocolate)' }}>{o.orderId}</td>
+                            <td>{o.date}</td>
+                            <td>{o.items.map((i) => i.name).join(', ')}</td>
+                            <td style={{ fontWeight: 800, color: 'var(--chocolate)' }}>₹{o.total}</td>
+                            <td><span className={`status-badge status-${o.status.toLowerCase().replace(' ', '-')}`}>{o.status}</span></td>
+                            <td><button className="btn" style={{ padding: '0.4rem 0.8rem', fontSize: '0.85rem', background: 'var(--secondary)', color: 'var(--white)' }} onClick={() => setExpandedOrder(expandedOrder === o.orderId ? null : o.orderId)}>{expandedOrder === o.orderId ? 'Hide' : 'View'}</button></td>
+                          </tr>
+                          {expandedOrder === o.orderId && (
+                            <tr>
+                              <td colSpan={6} style={{ background: 'var(--sand)', padding: '1rem 1.5rem' }}>
+                                <div style={{ fontSize: '0.9rem', color: 'var(--gray-dark)' }}>
+                                  <div style={{ marginBottom: '0.5rem' }}><strong>Payment:</strong> {o.paymentMethod} · <strong>Subtotal:</strong> ₹{o.subtotal}{o.discount ? <> · <strong>Discount:</strong> -₹{o.discount}</> : null} · <strong>Total:</strong> ₹{o.total}</div>
+                                  <div style={{ marginBottom: '0.5rem' }}><strong>Deliver to:</strong> {o.customer?.name}, {o.customer?.phone} — {o.customer?.address}</div>
+                                  <ul style={{ margin: 0, paddingLeft: '1.25rem' }}>
+                                    {o.items.map((i, idx) => (
+                                      <li key={idx}>{i.name} ({i.weight}) × {i.qty} — ₹{i.price * i.qty}</li>
+                                    ))}
+                                  </ul>
+                                </div>
+                              </td>
+                            </tr>
+                          )}
+                        </Fragment>
                       ))
                     )}
                   </tbody>

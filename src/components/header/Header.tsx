@@ -17,11 +17,9 @@ export default function Header({ active }: { active?: string }) {
     setCartOpen,
     cartCount,
     setLoginTab,
-    customers,
-    setCustomers,
-    setCurrentCustomer,
     showToast,
     ready,
+    refreshNotifications,
   } = useSite();
   const [menuOpen, setMenuOpen] = useState(false);
   const [userDropOpen, setUserDropOpen] = useState(false);
@@ -42,30 +40,20 @@ export default function Header({ active }: { active?: string }) {
     currentCustomer?.notifications?.filter((n) => !n.read).length ?? 0;
   const hasNotifications = (currentCustomer?.notifications?.length ?? 0) > 0;
 
-  const markAllRead = () => {
+  const markAllRead = async () => {
     if (!currentCustomer) return;
-    const updated = {
-      ...currentCustomer,
-      notifications: (currentCustomer.notifications || []).map((n) => ({ ...n, read: true })),
-    };
-    setCustomers((prev) =>
-      prev.map((c) => (c.customerId === updated.customerId ? updated : c)),
-    );
-    setCurrentCustomer(updated);
+    try {
+      await fetch('/api/account/notifications', { method: 'PATCH' });
+    } catch { /* refresh below still syncs best-effort */ }
+    await refreshNotifications();
   };
 
-  const markRead = (id: number) => {
+  const markRead = async (id: string | number) => {
     if (!currentCustomer) return;
-    const updated = {
-      ...currentCustomer,
-      notifications: (currentCustomer.notifications || []).map((n) =>
-        n.id === id ? { ...n, read: true } : n,
-      ),
-    };
-    setCustomers((prev) =>
-      prev.map((c) => (c.customerId === updated.customerId ? updated : c)),
-    );
-    setCurrentCustomer(updated);
+    try {
+      await fetch(`/api/account/notifications/${encodeURIComponent(String(id))}`, { method: 'PATCH' });
+    } catch { /* ignore */ }
+    await refreshNotifications();
   };
 
   const requestNotifPermission = () => {

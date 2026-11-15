@@ -14,6 +14,7 @@ import {
   listOrders, updateOrderStatus, deleteOrder,
   listContactMessages, listReviews,
 } from '@/lib/services/repository';
+import { isRateLimited, recordFailedAttempt, clearAttempts } from '@/lib/rateLimit';
 
 function json(d: unknown, s = 200) { return NextResponse.json(d, { status: s }); }
 
@@ -30,11 +31,17 @@ export async function POST(req: NextRequest, ctx: { params: Promise<{ path: stri
   // login is the only unauthenticated admin action
   if (action === 'login') {
     const { username, password } = await req.json().catch(() => ({}));
+    const rlKey = `admin:${String(username || '').trim().toLowerCase()}`;
+    if (await isRateLimited('admin_login', rlKey)) {
+      return json({ success: false, error: 'Too many login attempts. Please try again later.' }, 429);
+    }
     const { data: admin } = await supabase.rpc('get_admin_by_username', { p_username: String(username || '') });
     const adminRow = Array.isArray(admin) ? admin[0] : admin;
     if (!adminRow || !verifyPassword(String(password || ''), adminRow.password_hash)) {
+      await recordFailedAttempt('admin_login', rlKey);
       return json({ success: false, error: 'Invalid username or password' }, 401);
     }
+    await clearAttempts('admin_login', rlKey);
     const token = await createAdminSession(adminRow.id);
     const res = json({ success: true, token });
     res.cookies.set(ADMIN_SESSION_COOKIE, token, { httpOnly: true, sameSite: 'lax', path: '/', maxAge: 7 * 24 * 3600 });

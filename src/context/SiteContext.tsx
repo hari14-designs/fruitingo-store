@@ -69,6 +69,7 @@ interface SiteContextValue {
   handleLogin: (mobile: string, password?: string) => Promise<void | 'password_required'>;
   handleRegister: (mobile: string, displayName: string) => Promise<void>;
   handleLogout: () => Promise<void>;
+  refreshNotifications: () => Promise<void>;
   // admin
   adminLoggedIn: boolean;
   setAdminLoggedIn: (v: boolean) => void;
@@ -340,6 +341,33 @@ export function SiteProvider({ children }: { children: React.ReactNode }) {
     }
   }, [showToast, setCurrentCustomer, setLoginModalOpen]);
 
+  // Fetch authoritative notifications for the signed-in customer and keep the
+  // localStorage copy as a display cache only.
+  const refreshNotifications = useCallback(async () => {
+    try {
+      const res = await fetch('/api/account/notifications');
+      const result = await res.json().catch(() => null);
+      if (!res.ok || !result?.success || !Array.isArray(result.notifications)) return;
+      const notifs = result.notifications as Customer['notifications'];
+      setCurrentCustomerState((prev) => {
+        if (!prev) return prev;
+        const next = { ...prev, notifications: notifs };
+        lsSet(KEYS.currentCustomer, next);
+        setCustomers((cs) => cs.map((c) => (c.customerId === next.customerId ? next : c)));
+        return next;
+      });
+    } catch {
+      // API unavailable — keep cached notifications
+    }
+  }, []);
+
+  // Reload notifications whenever a different customer session is active.
+  const notifCustomerId = currentCustomer?.customerId;
+  useEffect(() => {
+    if (ready && authChecked && notifCustomerId) refreshNotifications();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ready, authChecked, notifCustomerId]);
+
   const handleLogout = useCallback(async () => {
     try {
       await fetch('/api/auth/logout', { method: 'POST' });
@@ -402,7 +430,7 @@ export function SiteProvider({ children }: { children: React.ReactNode }) {
     reviews, setReviews, contactMessages, setContactMessages, notificationHistory, setNotificationHistory,
     loginModalOpen, setLoginModalOpen, loginTab, setLoginTab,
     toast, showToast,
-    handleLogin, handleRegister, handleLogout,
+    handleLogin, handleRegister, handleLogout, refreshNotifications,
     adminLoggedIn, setAdminLoggedIn, adminAuth, setAdminAuth, adminSecurity, setAdminSecurity,
     addSecurityActivity, sendOtpEmail, verifyOtpEmail,
     scrollToShop,

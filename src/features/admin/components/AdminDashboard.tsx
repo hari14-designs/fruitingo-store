@@ -1,6 +1,6 @@
 'use client';
 
-import { useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useSite } from '@/context/SiteContext';
 import { escapeHtml, getRatingStarsHTML, sortedReviews } from '@/lib/utils';
 import type { ContactMessage, Customer, NotificationRecord, Order, Product, Review } from '@/lib/types';
@@ -19,7 +19,7 @@ const TABS: { key: Tab; label: string; icon: string; panelDisplay: string }[] = 
   { key: 'security', label: 'Security Settings', icon: 'fa-shield', panelDisplay: 'block' },
 ];
 
-const ORDER_STATUSES = ['Paid (UPI)', 'Paid (Card)', 'Pending (COD)', 'Shipped', 'Completed', 'Cancelled'];
+const ORDER_STATUSES = ['Pending Payment', 'Paid (UPI)', 'Paid (Card)', 'Pending (COD)', 'Shipped', 'Completed', 'Cancelled'];
 const NOTIF_TYPES = ['Offer', 'Order Update', 'Product Launch', 'General Announcement', 'Delivery Update'];
 
 function getStockBadge(status?: string) {
@@ -323,22 +323,63 @@ function ProductsTab() {
 
 // ---------------- Orders Tab ----------------
 function OrdersTab() {
-  const { setContactMessages } = useSite();
-  void setContactMessages;
-  const [orders, setOrders] = useState<Order[]>(() => (typeof window !== 'undefined' ? JSON.parse(localStorage.getItem('fruitingo_orders') || '[]') : []));
-  const refresh = () => setOrders(JSON.parse(localStorage.getItem('fruitingo_orders') || '[]'));
+  const { showToast } = useSite();
+  const [orders, setOrders] = useState<Order[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  const refresh = async () => {
+    try {
+      const res = await fetch('/api/orders');
+      const result = await res.json().catch(() => null);
+      if (res.ok && result?.success && Array.isArray(result.orders)) {
+        setOrders(result.orders);
+      } else {
+        showToast('Error', result?.error || 'Failed to load orders.');
+      }
+    } catch {
+      showToast('Error', 'Connection error. Orders could not be loaded.');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => { refresh(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
+
   const revenue = orders.reduce((s, o) => s + (o.total || 0), 0);
 
-  const updateStatus = (orderId: string, status: string) => {
-    const list = JSON.parse(localStorage.getItem('fruitingo_orders') || '[]');
-    const idx = list.findIndex((o: Order) => o.orderId === orderId);
-    if (idx > -1) { list[idx].status = status; localStorage.setItem('fruitingo_orders', JSON.stringify(list)); refresh(); }
+  const updateStatus = async (orderId: string, status: string) => {
+    try {
+      const res = await fetch(`/api/admin/orders/${encodeURIComponent(orderId)}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ status }),
+      });
+      const result = await res.json().catch(() => null);
+      if (!res.ok || !result?.success) {
+        showToast('Error', result?.error || 'Failed to update order status.');
+        return;
+      }
+      setOrders((prev) => prev.map((o) => (o.orderId === orderId ? { ...o, status } : o)));
+      showToast('success', 'Order status updated');
+    } catch {
+      showToast('Error', 'Connection error. Status was not updated.');
+    }
   };
-  const deleteOrder = (orderId: string) => {
+
+  const deleteOrder = async (orderId: string) => {
     if (!window.confirm('Are you sure you want to delete this order?')) return;
-    const list = JSON.parse(localStorage.getItem('fruitingo_orders') || '[]').filter((o: Order) => o.orderId !== orderId);
-    localStorage.setItem('fruitingo_orders', JSON.stringify(list));
-    refresh();
+    try {
+      const res = await fetch(`/api/admin/orders/${encodeURIComponent(orderId)}`, { method: 'DELETE' });
+      const result = await res.json().catch(() => null);
+      if (!res.ok || !result?.success) {
+        showToast('Error', result?.error || 'Failed to delete order.');
+        return;
+      }
+      setOrders((prev) => prev.filter((o) => o.orderId !== orderId));
+      showToast('success', 'Order deleted');
+    } catch {
+      showToast('Error', 'Connection error. Order was not deleted.');
+    }
   };
 
   return (
@@ -357,10 +398,12 @@ function OrdersTab() {
               <tr><th>Order ID</th><th>Date</th><th>Customer Info</th><th>Items Ordered</th><th>Total Amount</th><th>Payment Mode</th><th>Status</th><th style={{ textAlign: 'center', width: '80px' }}>Action</th></tr>
             </thead>
             <tbody id="admin-orders-table">
-              {orders.length === 0 ? (
+              {loading ? (
+                <tr><td colSpan={8} style={{ textAlign: 'center', padding: '2rem', color: 'var(--gray-muted)' }}>Loading orders…</td></tr>
+              ) : orders.length === 0 ? (
                 <tr><td colSpan={8} style={{ textAlign: 'center', padding: '2rem', color: 'var(--gray-muted)' }}>No orders received yet.</td></tr>
               ) : (
-                orders.slice().reverse().map((o) => (
+                orders.map((o) => (
                   <tr key={o.orderId}>
                     <td style={{ fontWeight: 700, color: 'var(--chocolate)' }}>{o.orderId}</td>
                     <td style={{ fontSize: '0.8rem', color: 'var(--gray-muted)' }}>{o.date}</td>

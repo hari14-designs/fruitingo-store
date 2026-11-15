@@ -56,6 +56,34 @@ function validateProfile(body: Record<string, unknown>) {
   return null;
 }
 
+function validateWishlist(input: unknown): string | null {
+  if (!Array.isArray(input)) return 'Wishlist must be an array';
+  if (input.length > 100) return 'Wishlist cannot exceed 100 items';
+  for (const it of input) {
+    if (!it || typeof it !== 'object') return 'Invalid wishlist item';
+    const i = it as Record<string, unknown>;
+    if (typeof i.id !== 'string' || !i.id.trim() || i.id.length > 100) return 'Invalid product id in wishlist';
+    if (typeof i.name !== 'string' || !i.name.trim() || i.name.length > 200) return 'Invalid product name in wishlist';
+    if (typeof i.price !== 'number' || !Number.isFinite(i.price) || i.price < 0) return 'Invalid price in wishlist';
+    if (i.image !== undefined && (typeof i.image !== 'string' || i.image.length > 1000)) return 'Invalid image in wishlist';
+    if (i.weight !== undefined && (typeof i.weight !== 'string' || i.weight.length > 100)) return 'Invalid weight in wishlist';
+  }
+  return null;
+}
+
+function dedupeWishlist(input: unknown[]) {
+  const seen = new Set<string>();
+  const out: Record<string, unknown>[] = [];
+  for (const it of input) {
+    const i = it as Record<string, unknown>;
+    const id = String(i.id);
+    if (seen.has(id)) continue;
+    seen.add(id);
+    out.push({ id, name: String(i.name).trim(), price: Number(i.price), image: String(i.image ?? ''), weight: String(i.weight ?? '') });
+  }
+  return out;
+}
+
 async function session(req: NextRequest) {
   const token = req.headers.get('authorization')?.replace(/^Bearer\s+/i, '')
     || req.cookies.get(CUSTOMER_SESSION_COOKIE)?.value;
@@ -84,11 +112,21 @@ export async function GET(req: NextRequest, ctx: { params: Promise<{ path: strin
       const { data, error } = await supabase.from('notifications').select('*')
         .or(`customer_id.eq.${s.uuid},customer_id.is.null`).order('created_at', { ascending: false });
       if (error) throw error;
-      return json({ success: true, notifications: data || [] });
+      return json({
+        success: true,
+        notifications: (data || []).map((n: Record<string, unknown>) => ({
+          id: n.id as string,
+          title: n.title as string,
+          message: n.message as string,
+          type: (n.type as string) || 'General Announcement',
+          read: !!n.read,
+          createdAt: n.created_at as string,
+        })),
+      });
     }
     if (path[0] === 'wishlist') {
       const { data } = await supabase.from('customers').select('wishlist').eq('id', s.uuid).single();
-      return json({ success: true, wishlist: data?.wishlist || [] });
+      return json({ success: true, wishlist: Array.isArray(data?.wishlist) ? data.wishlist : [] });
     }
     return json({ success: false, error: 'Unknown resource' }, 404);
   } catch (e) {
@@ -185,15 +223,34 @@ export async function PATCH(req: NextRequest, ctx: { params: Promise<{ path: str
       return json({ success: true, address: mapAddress(data) });
     }
     if (path[0] === 'notifications' && path[1]) {
-      // mark all read
+      // mark single notification read — own or broadcast (broadcast read is global; see report)
+      const { error } = await supabase.from('notifications').update({ read: true })
+        .eq('id', path[1])
+        .or(`customer_id.eq.${s.uuid},customer_id.is.null`);
+      if (error) throw error;
+      return json({ success: true });
+    }
+    if (path[0] === 'notifications') {
+      // mark all read (own + broadcast)
       await supabase.from('notifications').update({ read: true })
         .or(`customer_id.eq.${s.uuid},customer_id.is.null`).eq('read', false);
       return json({ success: true });
     }
     if (path[0] === 'wishlist') {
-      const { error } = await supabase.from('customers').update({ wishlist: body.wishlist || [] }).eq('id', s.uuid);
+      const err = validateWishlist(body.wishlist);
+      if (err) return json({ success: false, error: err }, 400);
+      const list = dedupeWishlist(body.wishlist as unknown[]);
+      // every referenced product must exist and be published
+      const ids = [...new Set(list.map((i) => String(i.id)))];
+      const { data: prods, error: pErr } = await supabase.from('products')
+        .select('legacy_id').eq('published', true).in('legacy_id', ids);
+      if (pErr) throw pErr;
+      const found = new Set((prods || []).map((p) => p.legacy_id as string));
+      const missing = ids.filter((id) => !found.has(id));
+      if (missing.length) return json({ success: false, error: `Unknown product(s): ${missing.join(', ')}` }, 400);
+      const { error } = await supabase.from('customers').update({ wishlist: list }).eq('id', s.uuid);
       if (error) throw error;
-      return json({ success: true });
+      return json({ success: true, wishlist: list });
     }
     return json({ success: false, error: 'Unknown resource' }, 404);
   } catch (e) {

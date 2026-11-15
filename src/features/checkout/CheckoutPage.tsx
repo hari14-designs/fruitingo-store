@@ -1,14 +1,14 @@
 'use client';
 
 import { useRouter } from 'next/navigation';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import '@/features/checkout/checkout.css';
 import { useSite } from '@/context/SiteContext';
 
 const inputStyle = { color: 'var(--dark)', background: 'var(--gray-light)', border: '1px solid var(--border-color)' } as const;
 
 export default function CheckoutPage() {
-  const { cart: cartItems, cartTotal: total, clearCart: clear } = useSite();
+  const { cart: cartItems, cartTotal: total, clearCart: clear, showToast } = useSite();
   const router = useRouter();
 
   const [payment, setPayment] = useState<'upi' | 'card' | 'cod'>('upi');
@@ -17,8 +17,12 @@ export default function CheckoutPage() {
   const [couponCode, setCouponCode] = useState('');
   const [orderId, setOrderId] = useState('');
   const [successOpen, setSuccessOpen] = useState(false);
+  const [placing, setPlacing] = useState(false);
   const [form, setForm] = useState({ name: '', email: '', phone: '', address: '', city: '', pin: '' });
   const [cardRequired, setCardRequired] = useState(false);
+  // One idempotency key per checkout attempt — retries of the SAME attempt reuse
+  // it so the server can dedupe; a new attempt (after success/cart change) gets a new key.
+  const idemKey = useRef<string | null>(null);
 
   const empty = cartItems.length === 0;
   const subtotal = total;
@@ -44,38 +48,45 @@ export default function CheckoutPage() {
     }
   };
 
-  const placeOrder = (e: React.FormEvent) => {
+  const placeOrder = async (e: React.FormEvent) => {
     e.preventDefault();
-    const mockOrderId = 'FR-' + Math.floor(100000 + Math.random() * 900000);
-    const paymentLabel = payment === 'card' ? 'Credit/Debit Card' : payment === 'cod' ? 'Cash on Delivery' : 'UPI / QR Code';
-    const orderStatus = payment === 'card' ? 'Paid (Card)' : payment === 'cod' ? 'Pending (COD)' : 'Paid (UPI)';
-
-    const newOrder = {
-      orderId: mockOrderId,
-      date: new Date().toLocaleString(),
-      customer: {
-        name: form.name.trim(),
-        email: form.email.trim(),
-        phone: form.phone.trim(),
-        address: `${form.address.trim()}, ${form.city.trim()} - ${form.pin.trim()}`,
-      },
-      items: [...cartItems],
-      subtotal,
-      total: discount < 1.0 ? Math.round(subtotal * discount) : subtotal,
-      paymentMethod: paymentLabel,
-      status: orderStatus,
-    };
-
-    const orders = JSON.parse(localStorage.getItem('fruitingo_orders') || '[]');
-    orders.push(newOrder);
-    localStorage.setItem('fruitingo_orders', JSON.stringify(orders));
-
-    const pastQty = parseInt(localStorage.getItem('fruitingo_lifetime_qty') || '0', 10);
-    const currentCartQty = cartItems.reduce((s, i) => s + i.qty, 0);
-    localStorage.setItem('fruitingo_lifetime_qty', String(pastQty + currentCartQty));
-
-    setOrderId(mockOrderId);
-    setSuccessOpen(true);
+    if (placing || empty) return;
+    setPlacing(true);
+    if (!idemKey.current) idemKey.current = crypto.randomUUID();
+    try {
+      const res = await fetch('/api/orders', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          items: cartItems.map((i) => ({ id: i.id, qty: i.qty })),
+          customer: {
+            name: form.name.trim(),
+            email: form.email.trim(),
+            phone: form.phone.trim(),
+            address: `${form.address.trim()}, ${form.city.trim()} - ${form.pin.trim()}`,
+          },
+          paymentMethod: payment,
+          couponCode: couponCode.trim() || undefined,
+          idempotencyKey: idemKey.current,
+        }),
+      });
+      const result = await res.json().catch(() => ({}));
+      if (!res.ok || !result.success || !result.order?.orderId) {
+        showToast('Order Failed', result.error || 'Could not place your order. Please try again.');
+        return;
+      }
+      // Confirmed by server — update lifetime qty from the saved order, then show success.
+      const confirmedQty = (result.order.items || []).reduce((s: number, i: { qty?: number }) => s + (i.qty || 0), 0);
+      const pastQty = parseInt(localStorage.getItem('fruitingo_lifetime_qty') || '0', 10);
+      localStorage.setItem('fruitingo_lifetime_qty', String(pastQty + confirmedQty));
+      setOrderId(result.order.orderId);
+      idemKey.current = null; // next checkout attempt gets a fresh key
+      setSuccessOpen(true);
+    } catch {
+      showToast('Order Failed', 'Connection error. Your order was not placed.');
+    } finally {
+      setPlacing(false);
+    }
   };
 
   const closeSuccess = () => {
@@ -184,8 +195,8 @@ export default function CheckoutPage() {
               </div>
             </div>
 
-            <button type="submit" className="btn btn-primary" style={{ width: '100%', padding: '1.1rem', borderRadius: '14px', marginTop: '2.5rem', fontSize: '1.1rem' }}>
-              <i className="fa-solid fa-circle-check"></i> Place Secure Order
+            <button type="submit" className="btn btn-primary" disabled={placing} style={{ width: '100%', padding: '1.1rem', borderRadius: '14px', marginTop: '2.5rem', fontSize: '1.1rem', opacity: placing ? 0.7 : 1, cursor: placing ? 'not-allowed' : 'pointer' }}>
+              <i className="fa-solid fa-circle-check"></i> {placing ? 'Placing Order…' : 'Place Secure Order'}
             </button>
           </form>
         </div>

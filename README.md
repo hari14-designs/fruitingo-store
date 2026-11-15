@@ -44,6 +44,17 @@ Simple guide to where everything lives. The site is a Next.js (App Router) app. 
 
 Put files in `public/images/` (or `public/icons/`, `public/fonts/`, `public/products/`) and reference them as `/images/filename.jpg`.
 
+## Scripts & Python
+
+- `scripts/` — Node.js maintenance/test scripts (`.mjs`): seeding, admin
+  creation, live API test suites. Run with `node scripts/<name>.mjs`.
+- `python/` — Python utilities kept separate from the JS/TS app. See
+  `python/README.md`. Not used by the Next.js build; no Python deps required
+  for `python/scripts/`.
+- `netlify/functions/` — Netlify serverless functions (legacy OTP fallback).
+- `supabase/migrations/` — SQL migrations applied manually in the Supabase
+  SQL editor.
+
 ## Old files
 
 `old-files/` contains the original static site (HTML/CSS/JS) kept for reference. It is NOT part of the app — do not import from it.

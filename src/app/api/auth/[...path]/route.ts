@@ -15,6 +15,7 @@ import {
   mapCustomer,
   CUSTOMER_SESSION_COOKIE,
 } from '@/lib/auth';
+import { isRateLimited, recordFailedAttempt, clearAttempts } from '@/lib/rateLimit';
 import type { Customer } from '@/lib/types';
 
 const MOBILE_RE = /^[6-9]\d{9}$/;
@@ -65,8 +66,15 @@ export async function POST(req: NextRequest, ctx: { params: Promise<{ path: stri
       const m = String(mobile || '').replace(/\D/g, '');
       if (!MOBILE_RE.test(m)) return json({ success: false, error: 'Please enter a valid 10-digit Indian mobile number' }, 400);
       const fullMobile = '+91' + m;
+      const rlKey = `customer:${fullMobile}`;
+      if (await isRateLimited('customer_login', rlKey)) {
+        return json({ success: false, error: 'Too many login attempts. Please try again later.' }, 429);
+      }
       const { data: cust } = await supabase.from('customers').select('*').eq('mobile', fullMobile).maybeSingle();
-      if (!cust) return json({ success: false, error: 'Mobile number not registered. Please register first.' }, 404);
+      if (!cust) {
+        await recordFailedAttempt('customer_login', rlKey);
+        return json({ success: false, error: 'Mobile number not registered. Please register first.' }, 404);
+      }
       if (cust.status === 'Blocked') return json({ success: false, error: 'Your account has been blocked. Please contact support.' }, 403);
       // If a password was set (change-password flow), signal the client so it
       // can prompt for it — keeps mobile-only login working for other accounts.
@@ -75,9 +83,11 @@ export async function POST(req: NextRequest, ctx: { params: Promise<{ path: stri
       }
       if (cust.password_hash) {
         if (!verifyPassword(String(password), cust.password_hash)) {
+          await recordFailedAttempt('customer_login', rlKey);
           return json({ success: false, error: 'Incorrect password' }, 401);
         }
       }
+      await clearAttempts('customer_login', rlKey);
       const token = await createCustomerSession(cust.id);
       const res = json({ success: true, customer: mapCustomer(cust), token });
       res.cookies.set(CUSTOMER_SESSION_COOKIE, token, { httpOnly: true, sameSite: 'lax', path: '/', maxAge: 7 * 24 * 3600 });
