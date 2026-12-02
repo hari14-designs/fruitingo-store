@@ -107,17 +107,32 @@ export default function AdminModals({ openKind, setOpenKind }: { openKind: Modal
     }, 1000);
   };
 
-  // Server-side password helpers — Supabase admin_users is authoritative.
+  // Server-side password check for the already-authenticated admin session.
   const verifyAdminPassword = async (pwd: string) => {
     try {
-      const res = await fetch('/api/admin/login', {
+      const res = await fetch('/api/admin/verify-password', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ username: adminAuth.username, password: pwd }),
+        body: JSON.stringify({ password: pwd }),
       });
       return res.ok;
     } catch {
       return false;
+    }
+  };
+
+  // Server-side admin email update: session + OTP verified atomically by the API.
+  const updateServerAdminEmail = async (email: string, otp: string) => {
+    try {
+      const res = await fetch('/api/admin/security/email', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email, otp }),
+      });
+      const json = await res.json().catch(() => ({}));
+      return res.ok ? { success: true as const } : { success: false as const, error: json.error || 'Failed to update email' };
+    } catch {
+      return { success: false as const, error: 'Network error. Please try again.' };
     }
   };
 
@@ -187,7 +202,7 @@ export default function AdminModals({ openKind, setOpenKind }: { openKind: Modal
     const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
     if (!emailRegex.test(recNew)) { showToast('error', 'Please enter a valid email address.'); return; }
     if (recNew !== recConfirm) { showToast('error', 'Email addresses do not match.'); return; }
-    const result = await sendOtpEmail(recNew);
+    const result = await sendOtpEmail(recNew, 'admin_email_change');
     if (result.success) {
       setRecOtpSent(true);
       addSecurityActivity('Email Change OTP Sent', 'Success');
@@ -205,11 +220,12 @@ export default function AdminModals({ openKind, setOpenKind }: { openKind: Modal
       return;
     }
     const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-    if (!emailRegex.test(recNew)) { showToast('error', 'Please enter a valid email address.'); addSecurityActivity('Recovery Email Update Failed', 'Failed - Invalid email format'); return; }
-    if (recNew !== recConfirm) { showToast('error', 'Email addresses do not match.'); addSecurityActivity('Recovery Email Update Failed', 'Failed - Email mismatch'); return; }
-    const result = await verifyOtpEmail(recNew, recOtp);
+    if (!emailRegex.test(recNew)) { showToast('error', 'Please enter a valid email address.'); return; }
+    if (recNew !== recConfirm) { showToast('error', 'Email addresses do not match.'); return; }
+    // OTP is sent to the server-configured ADMIN_EMAIL; the API verifies it.
+    const result = await updateServerAdminEmail(recNew, recOtp);
     if (!result.success) {
-      showToast('error', result.error === 'Invalid OTP' ? 'Invalid verification code.' : result.error || 'OTP verification failed.');
+      showToast('error', result.error === 'Invalid verification code' ? 'Invalid verification code.' : result.error || 'OTP verification failed.');
       addSecurityActivity('Recovery Email Update Failed', 'Failed - Invalid OTP');
       return;
     }
@@ -224,38 +240,60 @@ export default function AdminModals({ openKind, setOpenKind }: { openKind: Modal
   const sendFpOtp = async () => {
     const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
     if (!emailRegex.test(fpEmail.trim())) { showToast('error', 'Please enter a valid email address.'); return; }
-    const storedEmail = adminSecurity.adminEmail || adminSecurity.recoveryEmail;
-    if (fpEmail.trim() !== storedEmail) {
-      showToast('error', 'Email not recognized. Please enter your registered Fruitingo admin email.');
-      addSecurityActivity('Password Reset OTP Failed', 'Failed - Email mismatch');
-      return;
-    }
-    const result = await sendOtpEmail(fpEmail.trim());
-    if (result.success) {
+    // Server enforces the configured ADMIN_EMAIL; response is generic either way.
+    try {
+      await fetch('/api/admin/password-reset/request', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email: fpEmail.trim() }),
+      });
       setFpOtpSent(true);
       addSecurityActivity('Password Reset OTP Sent', 'Success');
       startCountdown(setFpCountdown);
-    } else {
-      showToast('error', result.error || 'Failed to send verification code');
+    } catch {
+      showToast('error', 'Network error. Please try again.');
     }
   };
 
   const submitForgot = async (e: React.FormEvent) => {
     e.preventDefault();
-    const result = await verifyOtpEmail(fpEmail.trim(), fpOtp);
-    if (!result.success) {
-      showToast('error', result.error === 'Invalid OTP' ? 'Invalid verification code.' : result.error || 'OTP verification failed.');
-      addSecurityActivity('Password Reset Failed', 'Failed - Invalid OTP');
-      return;
-    }
     if (fpNew !== fpConfirm) {
       showToast('error', 'Passwords do not match.');
       addSecurityActivity('Password Reset Failed', 'Failed - Passwords mismatch');
       return;
     }
-    if (!(await updateServerPassword(fpNew))) {
-      showToast('error', 'Failed to reset password on server. Please try again.');
-      addSecurityActivity('Password Reset Failed', 'Failed - Server error');
+    if (fpNew.length < 8) {
+      showToast('error', 'Password must be at least 8 characters.');
+      return;
+    }
+    try {
+      // Step 2: verify OTP → short-lived single-use reset grant.
+      const vRes = await fetch('/api/admin/password-reset/verify', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ otp: fpOtp }),
+      });
+      const vJson = await vRes.json().catch(() => ({}));
+      if (!vRes.ok || !vJson.success || !vJson.resetToken) {
+        showToast('error', vJson.error === 'Invalid verification code' ? 'Invalid verification code.' : vJson.error || 'OTP verification failed.');
+        addSecurityActivity('Password Reset Failed', 'Failed - Invalid OTP');
+        return;
+      }
+      // Step 3: consume grant + set new password (no session required).
+      const cRes = await fetch('/api/admin/password-reset/confirm', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ resetToken: vJson.resetToken, password: fpNew }),
+      });
+      const cJson = await cRes.json().catch(() => ({}));
+      if (!cRes.ok || !cJson.success) {
+        showToast('error', cJson.error || 'Failed to reset password. Please try again.');
+        addSecurityActivity('Password Reset Failed', 'Failed - Server error');
+        return;
+      }
+    } catch {
+      showToast('error', 'Network error. Please try again.');
+      addSecurityActivity('Password Reset Failed', 'Failed - Network error');
       return;
     }
     setAdminAuth({ ...adminAuth, password: fpNew });
@@ -270,7 +308,7 @@ export default function AdminModals({ openKind, setOpenKind }: { openKind: Modal
   const sendAeOtp = async () => {
     const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
     if (!emailRegex.test(aeEmail)) { showToast('error', 'Email format is invalid.'); return; }
-    const result = await sendOtpEmail(aeEmail);
+    const result = await sendOtpEmail(aeEmail, 'admin_email_change');
     if (result.success) {
       setAeOtpSent(true);
       addSecurityActivity('Admin Email OTP Sent', 'Success');
@@ -281,9 +319,9 @@ export default function AdminModals({ openKind, setOpenKind }: { openKind: Modal
   };
 
   const updateAdminEmail = async () => {
-    const result = await verifyOtpEmail(aeEmail, aeOtp);
+    const result = await updateServerAdminEmail(aeEmail, aeOtp);
     if (!result.success) {
-      showToast('error', result.error === 'Invalid OTP' ? 'Invalid verification code.' : result.error || 'OTP verification failed.');
+      showToast('error', result.error === 'Invalid verification code' ? 'Invalid verification code.' : result.error || 'OTP verification failed.');
       addSecurityActivity('Admin Email Update Failed', 'Failed - Invalid OTP');
       return;
     }

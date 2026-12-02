@@ -842,7 +842,7 @@ function SecurityTab({ onOpenRecovery, onOpenPassword, onUpdateAdminEmail }: { o
   const sendAeOtp = async () => {
     const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
     if (!emailRegex.test(aeEmail)) { showToast('error', 'Email format is invalid.'); return; }
-    const result = await sendOtpEmail(aeEmail);
+    const result = await sendOtpEmail(aeEmail, 'admin_email_change');
     if (result.success) {
       setAeOtpSent(true);
       addSecurityActivity('Admin Email OTP Sent', 'Success');
@@ -1036,15 +1036,27 @@ function CustomerModal({ customer, onClose }: { customer: Customer | null; onClo
 
 // ---------------- Dashboard ----------------
 export default function AdminDashboard({ onOpenPassword, onOpenRecovery }: { onOpenPassword: () => void; onOpenRecovery: () => void }) {
-  const { setAdminLoggedIn, adminSecurity, setAdminSecurity, addSecurityActivity, verifyOtpEmail, showToast } = useSite();
+  const { setAdminLoggedIn, adminSecurity, setAdminSecurity, addSecurityActivity, showToast } = useSite();
   const [tab, setTab] = useState<Tab>('products');
   const [viewingCustomer, setViewingCustomer] = useState<Customer | null>(null);
 
   const updateAdminEmail = async (email: string, otp: string) => {
-    const result = await verifyOtpEmail(email, otp);
-    if (!result.success) {
-      showToast('error', result.error === 'Invalid OTP' ? 'Invalid verification code.' : result.error || 'OTP verification failed.');
-      addSecurityActivity('Admin Email Update Failed', 'Failed - Invalid OTP');
+    // Server verifies the OTP (sent to ADMIN_EMAIL) and the admin session atomically.
+    try {
+      const res = await fetch('/api/admin/security/email', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email, otp }),
+      });
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok || !json.success) {
+        showToast('error', json.error === 'Invalid verification code' ? 'Invalid verification code.' : json.error || 'OTP verification failed.');
+        addSecurityActivity('Admin Email Update Failed', 'Failed - Invalid OTP');
+        return;
+      }
+    } catch {
+      showToast('error', 'Network error. Please try again.');
+      addSecurityActivity('Admin Email Update Failed', 'Failed - Network error');
       return;
     }
     const now = new Date();

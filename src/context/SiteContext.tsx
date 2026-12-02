@@ -78,7 +78,7 @@ interface SiteContextValue {
   adminSecurity: AdminSecurity;
   setAdminSecurity: (s: AdminSecurity) => void;
   addSecurityActivity: (action: string, status: string) => void;
-  sendOtpEmail: (email: string) => Promise<{ success: boolean; error?: string }>;
+  sendOtpEmail: (email: string, purpose?: string) => Promise<{ success: boolean; error?: string }>;
   verifyOtpEmail: (email: string, otp: string) => Promise<{ success: boolean; error?: string; attemptsRemaining?: number }>;
   // misc
   scrollToShop: () => void;
@@ -389,12 +389,12 @@ export function SiteProvider({ children }: { children: React.ReactNode }) {
     });
   }, []);
 
-  const sendOtpEmail = useCallback(async (email: string) => {
+  const sendOtpEmail = useCallback(async (email: string, purpose?: string) => {
     try {
       const res = await fetch('/api/send-otp', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email, action: 'send' }),
+        body: JSON.stringify({ email, action: 'send', ...(purpose ? { purpose } : {}) }),
       });
       const result = await res.json();
       return result.success ? { success: true } : { success: false, error: result.error || 'Failed to send verification code' };

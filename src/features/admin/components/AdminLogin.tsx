@@ -7,7 +7,7 @@ export default function AdminLogin() {
   const { setAdminLoggedIn, addSecurityActivity } = useSite();
   const [user, setUser] = useState('');
   const [pass, setPass] = useState('');
-  const [error, setError] = useState(false);
+  const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
 
   // Server-side Supabase admin credentials are authoritative.
@@ -16,7 +16,7 @@ export default function AdminLogin() {
     e.preventDefault();
     if (busy) return;
     setBusy(true);
-    setError(false);
+    setError('');
     try {
       const res = await fetch('/api/admin/login', {
         method: 'POST',
@@ -31,11 +31,11 @@ export default function AdminLogin() {
         setUser('');
         setPass('');
       } else {
-        setError(true);
+        setError(json.error || 'Invalid username or password.');
         addSecurityActivity('Failed Login Attempt', 'Failed');
       }
     } catch {
-      setError(true);
+      setError('Network error. Please try again.');
       addSecurityActivity('Failed Login Attempt', 'Failed');
     } finally {
       setBusy(false);
@@ -59,7 +59,7 @@ export default function AdminLogin() {
             <input type="password" id="admin-pass" className="form-input" required placeholder="Enter password" style={{ color: 'var(--dark)', background: 'var(--gray-light)', border: '1px solid var(--border-color)' }} value={pass} onChange={(e) => setPass(e.target.value)} />
           </div>
           <div id="login-error-msg" style={{ color: '#EF4444', fontSize: '0.85rem', marginTop: '1rem', display: error ? 'block' : 'none', fontWeight: 600 }}>
-            <i className="fa-solid fa-circle-exclamation"></i> Invalid username or password.
+            <i className="fa-solid fa-circle-exclamation"></i> {error || 'Invalid username or password.'}
           </div>
           <button type="submit" className="btn btn-primary" style={{ width: '100%', padding: '1rem', borderRadius: '12px', marginTop: '2rem', justifyContent: 'center' }} disabled={busy}>
             {busy ? 'Signing in…' : 'Login to Dashboard'}
