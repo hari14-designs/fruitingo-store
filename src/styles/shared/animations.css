@@ -1,0 +1,13 @@
+/* Smooth Scroll Animations */
+.animate-on-scroll {
+    opacity: 0;
+    transform: translateY(30px);
+    will-change: opacity, transform;
+    transition: opacity var(--animation-duration) var(--animation-ease), 
+                transform var(--animation-duration) var(--animation-ease);
+}
+
+.animate-on-scroll.animate {
+    opacity: 1;
+    transform: translateY(0);
+}

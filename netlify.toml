@@ -1,11 +1,15 @@
 [build]
-  publish = "."
-  functions = "netlify/functions"
+  command = "npm run build"
+  publish = ".next"
 
-[[redirects]]
-  from = "/api/send-otp"
-  to = "/.netlify/functions/send-otp"
-  status = 200
+# Netlify auto-detects the Next.js runtime (@netlify/plugin-nextjs is
+# installed automatically for Next.js sites). The legacy Netlify Function
+# remains available at /.netlify/functions/send-otp for backward
+# compatibility, while the app uses the Next.js route /api/send-otp.
+
+[[plugins]]
+  package = "@netlify/plugin-nextjs"
 
 [functions]
+  directory = "netlify/functions"
   node_bundler = "esbuild"

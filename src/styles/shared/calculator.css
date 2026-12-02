@@ -1,0 +1,171 @@
+/* Interactive Calculator Section */
+.calculator-section {
+    background-color: #184C3A;
+    color: var(--white);
+    padding: 6rem 2rem;
+}
+
+.calculator-box {
+    background-color: #184C3A;
+    border: none;
+    padding: 2.5rem;
+    border-radius: 24px;
+    box-shadow: var(--neu-green);
+}
+
+.calculator-container {
+    max-width: 1000px;
+    margin: 0 auto;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 4rem;
+    align-items: center;
+}
+
+.calculator-intro h2 {
+    font-size: 2.5rem;
+    font-weight: 800;
+    margin-bottom: 1rem;
+    color: var(--primary);
+}
+
+.calculator-intro p {
+    color: #F3F4F6;
+    margin-bottom: 1.5rem;
+    opacity: 0.9;
+}
+
+.calc-bullet {
+    display: flex;
+    gap: 0.75rem;
+    margin-bottom: 1rem;
+}
+
+.calc-bullet i {
+    color: var(--primary);
+    font-size: 1.25rem;
+    margin-top: 0.2rem;
+}
+
+.form-group {
+    margin-bottom: 1.5rem;
+}
+
+.form-group label {
+    display: block;
+    font-weight: 600;
+    font-size: 0.9rem;
+    margin-bottom: 0.5rem;
+    color: #E4E4E7;
+}
+
+.form-select, .form-input {
+    width: 100%;
+    padding: 0.85rem 1rem;
+    background-color: var(--sand);
+    border: none;
+    border-radius: 12px;
+    color: var(--dark);
+    font-size: 1rem;
+    box-shadow: var(--neu-light-inset);
+    transition: var(--transition-fast);
+}
+
+.calculator-box .form-select,
+.calculator-box .form-input {
+    background-color: var(--white);
+    color: var(--dark);
+    border: 1px solid rgba(212, 175, 55, 0.3);
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+}
+
+footer .form-select {
+    background-color: #184C3A;
+    color: var(--white);
+    box-shadow: var(--neu-green-inset);
+}
+
+footer .form-input {
+    background-color: var(--white);
+    color: var(--dark);
+    border: 1px solid var(--border-color);
+    box-shadow: var(--neu-light);
+}
+
+footer .form-input::placeholder {
+    color: var(--gray-muted);
+}
+
+footer .form-input:focus {
+    background-color: var(--white);
+    box-shadow: var(--neu-light-inset), 0 0 0 1px rgba(216, 194, 122, 0.4);
+}
+
+.form-select option {
+    background-color: var(--dark);
+    color: var(--white);
+}
+
+.form-select:focus, .form-input:focus {
+    outline: none;
+    box-shadow: var(--neu-light-inset), 0 0 0 1px rgba(216, 194, 122, 0.4);
+}
+
+.calculator-box .form-select:focus,
+.calculator-box .form-input:focus {
+    background-color: var(--white);
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.12), 0 0 0 2px rgba(212, 175, 55, 0.2);
+}
+
+.calculator-box .form-select option {
+    background-color: var(--white);
+    color: var(--dark);
+}
+
+.calculator-box .form-select {
+    appearance: none;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' fill='%23D4AF37' viewBox='0 0 24 24'%3E%3Cpath d='M7 10l5 5 5-5z'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 1rem center;
+    background-size: 1.5rem;
+    padding-right: 3rem;
+}
+
+.calc-result {
+    margin-top: 2rem;
+    padding-top: 1.5rem;
+    border-top: 1px solid rgba(255,255,255,0.1);
+    display: none;
+}
+
+.calc-result.active {
+    display: block;
+    animation: fadeIn 0.4s ease-in-out forwards;
+}
+
+@keyframes fadeIn {
+    from { opacity: 0; transform: translateY(10px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+
+.result-badge {
+    background-color: var(--secondary);
+    display: inline-block;
+    padding: 0.35rem 1rem;
+    border-radius: 9999px;
+    font-weight: 700;
+    font-size: 0.8rem;
+    margin-bottom: 1rem;
+}
+
+.result-value {
+    font-size: 1.75rem;
+    font-weight: 800;
+    color: var(--primary);
+    margin-bottom: 0.5rem;
+}
+
+.result-guide {
+    font-size: 0.95rem;
+    color: #E4E4E7;
+}

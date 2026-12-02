@@ -1,0 +1,297 @@
+.about-hero {
+            background-color: var(--chocolate);
+            color: var(--white);
+            padding: 5rem 2rem;
+            text-align: center;
+        }
+        .about-hero h1 {
+            font-size: 3rem;
+            font-weight: 800;
+            color: var(--primary);
+            margin-bottom: 1rem;
+        }
+        .about-hero p {
+            max-width: 600px;
+            margin: 0 auto;
+            color: #E4E4E7;
+            font-size: 1.1rem;
+        }
+        .about-container {
+            max-width: 1000px;
+            margin: 4rem auto;
+            padding: 0 2rem;
+        }
+        .story-block {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 4rem;
+            align-items: center;
+            margin-bottom: 5rem;
+        }
+        .story-content h2 {
+            font-size: 2rem;
+            color: var(--chocolate);
+            font-weight: 800;
+            margin-bottom: 1rem;
+        }
+        .story-content p {
+            color: var(--gray-muted);
+            margin-bottom: 1.25rem;
+        }
+        .story-image {
+            background-color: var(--sand);
+            border-radius: 24px;
+            padding: 2rem;
+            border: none;
+            box-shadow: var(--neu-light);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+        .story-image img {
+            max-width: 80%;
+            height: auto;
+            border-radius: 12px;
+            filter: drop-shadow(0 10px 20px rgba(0,0,0,0.05));
+        }
+        /* Contact Form Layout */
+        .contact-box {
+            background-color: var(--white);
+            padding: 3rem;
+            border-radius: 24px;
+            box-shadow: var(--neu-light);
+            margin-top: 4rem;
+        }
+        .contact-box h2 {
+            font-size: 2rem;
+            color: var(--chocolate);
+            font-weight: 800;
+            margin-bottom: 1rem;
+            text-align: center;
+        }
+        .contact-box p {
+            text-align: center;
+            color: var(--gray-muted);
+            margin-bottom: 2rem;
+        }
+        @media (max-width: 768px) {
+            .story-block {
+                grid-template-columns: 1fr;
+                gap: 2rem;
+            }
+            .contact-box {
+                padding: 1.5rem;
+            }
+        }
+        
+        /* Digital Journey Section */
+        .digital-journey-section {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 4rem 2rem;
+        }
+        
+        .digital-journey-card {
+            background-color: #FFFDF8;
+            border-radius: 28px;
+            border: 1px solid rgba(212, 175, 55, 0.2);
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.08);
+            padding: 36px 40px;
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .digital-journey-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 15px 50px rgba(0, 0, 0, 0.12);
+        }
+        
+        .digital-journey-content {
+            position: relative;
+        }
+        
+        .digital-journey-label {
+            font-size: 13px;
+            font-weight: 500;
+            letter-spacing: 0.15em;
+            color: #D4AF37;
+            margin-bottom: 0.75rem;
+            text-transform: uppercase;
+            font-family: 'Poppins', sans-serif;
+        }
+        
+        .digital-journey-heading {
+            font-size: 38px;
+            color: #184C3A;
+            font-weight: 700;
+            margin-bottom: 1.5rem;
+            font-family: 'Playfair Display', serif;
+        }
+        
+        .digital-journey-description {
+            color: var(--gray-dark);
+            line-height: 1.8;
+            font-size: 1.05rem;
+            max-width: 100%;
+        }
+        
+        .founder-name {
+            font-family: 'Playfair Display', serif;
+            font-size: 24px;
+            font-weight: 700;
+            color: #0B5D3B;
+            position: relative;
+            display: inline-block;
+            letter-spacing: 0.5px;
+        }
+        
+        .founder-name::after {
+            content: '';
+            position: absolute;
+            bottom: -2px;
+            left: 0;
+            width: 100%;
+            height: 2px;
+            background: linear-gradient(90deg, #D4AF37, transparent);
+        }
+        
+        .digital-journey-signature {
+            margin-top: 2rem;
+        }
+        
+        .signature-divider {
+            width: 60px;
+            height: 2px;
+            background: linear-gradient(90deg, #D4AF37, transparent);
+            margin-bottom: 1rem;
+        }
+        
+        .signature-content {
+            display: flex;
+            flex-direction: column;
+            gap: 0.25rem;
+        }
+        
+        .signature-name {
+            font-family: 'Playfair Display', serif;
+            font-size: 24px;
+            font-weight: 700;
+            color: #184C3A;
+            margin: 0;
+        }
+        
+        .signature-title {
+            font-family: 'Poppins', sans-serif;
+            font-size: 14px;
+            font-weight: 500;
+            color: #6B7280;
+            margin: 0;
+        }
+        
+        .digital-journey-decoration-top {
+            position: absolute;
+            top: 20px;
+            right: 30px;
+        }
+        
+        .digital-journey-decoration-bottom {
+            position: absolute;
+            bottom: 40px;
+            left: 20px;
+        }
+        
+        .digital-journey-leaf {
+            font-size: 2rem;
+            color: rgba(212, 175, 55, 0.15);
+        }
+        
+        .digital-journey-caption {
+            font-style: italic;
+            color: rgba(24, 76, 58, 0.6);
+            font-size: 1rem;
+            margin-top: 2rem;
+            text-align: center;
+            font-family: 'Georgia', serif;
+        }
+        
+        .digital-journey-card.animate {
+            opacity: 0;
+            transform: translateY(30px);
+            transition: opacity 0.6s ease, transform 0.6s ease;
+        }
+        
+        .digital-journey-card.animate.show {
+            opacity: 1;
+            transform: translateY(0);
+        }
+        
+        @media (max-width: 992px) {
+            .digital-journey-heading {
+                font-size: 32px;
+            }
+            
+            .founder-name {
+                font-size: 20px;
+            }
+            
+            .signature-name {
+                font-size: 20px;
+            }
+        }
+        
+        @media (max-width: 768px) {
+            .digital-journey-section {
+                padding: 3rem 1.5rem;
+            }
+            
+            .digital-journey-card {
+                padding: 2rem;
+            }
+            
+            .digital-journey-heading {
+                font-size: 28px;
+            }
+            
+            .digital-journey-description {
+                font-size: 0.95rem;
+            }
+            
+            .founder-name {
+                font-size: 18px;
+            }
+            
+            .signature-content {
+                align-items: center;
+                text-align: center;
+            }
+            
+            .signature-divider {
+                margin: 1rem auto;
+            }
+            
+            .digital-journey-decoration-top {
+                top: 10px;
+                right: 15px;
+            }
+            
+            .digital-journey-decoration-bottom {
+                bottom: 20px;
+                left: 10px;
+            }
+            
+            .digital-journey-leaf {
+                font-size: 1.5rem;
+            }
+        }
+        
+        .digital-journey-card.animate {
+            opacity: 0;
+            transform: translateY(30px);
+            transition: opacity 0.6s ease, transform 0.6s ease;
+        }
+        
+        .digital-journey-card.animate.show {
+            opacity: 1;
+            transform: translateY(0);
+        }

@@ -1,0 +1,238 @@
+.product-details-container {
+            max-width: 1200px;
+            margin: 4rem auto;
+            padding: 0 2rem;
+        }
+        .main-showcase {
+            display: grid;
+            grid-template-columns: 1.1fr 1fr;
+            gap: 4rem;
+            align-items: start;
+            margin-bottom: 5rem;
+        }
+        .product-gallery {
+            background-color: var(--sand);
+            border-radius: 32px;
+            padding: 3rem;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            border: 1px solid rgba(69, 26, 3, 0.05);
+            box-shadow: var(--neu-light);
+            position: relative;
+        }
+        .product-gallery img {
+            max-width: 90%;
+            height: auto;
+            border-radius: 20px;
+            filter: drop-shadow(0 15px 25px rgba(0,0,0,0.08));
+            transition: opacity 0.3s ease;
+        }
+        .product-gallery img.fade-out {
+            opacity: 0;
+        }
+        .purchase-card {
+            background-color: var(--white);
+            padding: 2.5rem;
+            border-radius: 28px;
+            border: 1px solid rgba(69, 26, 3, 0.05);
+            box-shadow: var(--neu-light);
+        }
+        .purchase-card h1 {
+            font-size: 2.25rem;
+            color: var(--chocolate);
+            font-weight: 800;
+            margin-bottom: 0.5rem;
+            transition: opacity 0.3s ease;
+        }
+        .purchase-card .tagline {
+            color: var(--gray-muted);
+            margin-bottom: 1.5rem;
+            font-size: 1.05rem;
+            transition: opacity 0.3s ease;
+        }
+        .pack-selector-label {
+            font-weight: 700;
+            margin-bottom: 0.75rem;
+            display: block;
+            font-size: 0.95rem;
+            color: var(--chocolate);
+        }
+        .pack-option-grid {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 1rem;
+            margin-bottom: 2rem;
+        }
+        .pack-item {
+            border: 2px solid var(--border-color);
+            border-radius: 14px;
+            padding: 1.25rem;
+            cursor: pointer;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            transition: var(--transition-fast);
+        }
+        .pack-item:hover {
+            border-color: var(--secondary);
+            background-color: rgba(22, 163, 74, 0.02);
+        }
+        .pack-item.active {
+            border-color: var(--secondary);
+            background-color: rgba(22, 163, 74, 0.05);
+        }
+        .pack-info h4 {
+            font-size: 1.05rem;
+            color: var(--chocolate);
+            font-weight: 700;
+        }
+        .pack-info p {
+            font-size: 0.85rem;
+            color: var(--gray-muted);
+        }
+        .pack-price {
+            font-size: 1.2rem;
+            font-weight: 800;
+            color: var(--chocolate);
+        }
+        
+        /* Nutrition Section Styles */
+        .nutrition-section {
+            margin-top: 2rem;
+        }
+        .nutrition-header {
+            margin-bottom: 1.5rem;
+        }
+        .nutrition-header h3 {
+            font-size: 1.5rem;
+            color: var(--chocolate);
+            font-weight: 800;
+            margin-bottom: 0.5rem;
+        }
+        .nutrition-cards-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 1rem;
+            margin-bottom: 1.5rem;
+        }
+        .nutrition-card-item {
+            background-color: var(--white);
+            padding: 1rem 1.25rem;
+            border-radius: 16px;
+            border: 1px solid rgba(69, 26, 3, 0.05);
+            box-shadow: var(--neu-light);
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+        }
+        .nutrition-icon {
+            width: 36px;
+            height: 36px;
+            background-color: var(--primary);
+            border-radius: 50%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            color: var(--chocolate);
+            font-size: 0.9rem;
+            flex-shrink: 0;
+        }
+        .nutrition-value {
+            flex: 1;
+        }
+        .nutrition-label {
+            font-size: 0.75rem;
+            color: var(--gray-muted);
+            font-weight: 600;
+            text-transform: uppercase;
+        }
+        .nutrition-amount {
+            font-size: 1.1rem;
+            color: var(--chocolate);
+            font-weight: 800;
+        }
+        
+        /* Info Cards Styles */
+        .info-card {
+            background-color: var(--white);
+            padding: 1.5rem;
+            border-radius: 20px;
+            border: 1px solid rgba(69, 26, 3, 0.05);
+            box-shadow: var(--neu-light);
+            margin-bottom: 1rem;
+        }
+        .info-card h4 {
+            font-size: 1.1rem;
+            color: var(--chocolate);
+            font-weight: 700;
+            margin-bottom: 0.75rem;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+        .info-card p {
+            color: var(--gray-dark);
+            font-size: 0.95rem;
+            line-height: 1.6;
+        }
+        
+        /* Health Benefits Chips */
+        .benefits-chips {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.5rem;
+        }
+        .benefit-chip {
+            background-color: rgba(22, 163, 74, 0.1);
+            color: var(--secondary);
+            padding: 0.5rem 1rem;
+            border-radius: 20px;
+            font-size: 0.85rem;
+            font-weight: 600;
+        }
+        
+        .nutrition-header-text {
+            margin-bottom: 2rem;
+        }
+        .prep-step-card {
+            display: flex;
+            gap: 1.5rem;
+            background-color: var(--white);
+            padding: 1.5rem 2rem;
+            border-radius: 20px;
+            margin-bottom: 1.25rem;
+            border: 1px solid rgba(69, 26, 3, 0.03);
+            box-shadow: var(--neu-light);
+        }
+        .prep-step-num {
+            width: 42px;
+            height: 42px;
+            background-color: var(--primary);
+            color: var(--chocolate);
+            font-weight: 800;
+            border-radius: 50%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            flex-shrink: 0;
+        }
+        .prep-step-body h4 {
+            font-size: 1.1rem;
+            color: var(--chocolate);
+            margin-bottom: 0.25rem;
+            font-weight: 700;
+        }
+        .prep-step-body p {
+            color: var(--gray-muted);
+            font-size: 0.95rem;
+        }
+        @media (max-width: 992px) {
+            .main-showcase {
+                grid-template-columns: 1fr;
+                gap: 3rem;
+            }
+            .nutrition-cards-grid {
+                grid-template-columns: 1fr;
+            }
+        }
