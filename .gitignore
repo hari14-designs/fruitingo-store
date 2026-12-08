@@ -1,3 +1,12 @@
+
+# ==========================================
+# FRUITINGO - GIT IGNORE
+# ==========================================
+
+# Environment variables - NEVER COMMIT REAL SECRETS
+.env*
+!.env.example
+
 # Python
 __pycache__/
 *.py[cod]
@@ -42,10 +51,8 @@ Thumbs.db
 ehthumbs.db
 Desktop.ini
 
-# Environment
-.env
-.env.local
-.venv
+# Python virtual environments
+.venv/
 venv/
 ENV/
 env/
