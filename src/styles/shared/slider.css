@@ -5,10 +5,11 @@
     max-width: 1100px;
     margin: 3rem auto;
     height: 450px;
-    background-color: var(--white);
+    /* background-color removed to allow hero gradient to show through */
     border-radius: 28px;
     overflow: hidden;
-    box-shadow: var(--neu-light);
+    /* White glow removed — clean separation from dark green background */
+    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.15);
     border: none;
 }
 
@@ -152,12 +153,186 @@
     border-radius: 4px;
 }
 
+/* ---------- Premium luxury dark green hero background ---------- */
+.hero-section {
+    position: relative;
+    width: 100%;
+    overflow: hidden;
+    padding: 3.5rem 1.5rem 4rem;
+    /* Clean forest green base with subtle depth */
+    background-color: #184C3A;
+    background-image:
+        linear-gradient(180deg, #22634A 0%, #184C3A 40%, #22634A 70%, #184C3A 100%),
+        radial-gradient(ellipse 60% 50% at 50% 50%, #2E7A5A 0%, rgba(46, 122, 90, 0) 70%);
+}
+
+/* Golden banana botanical sketches — outer edge corners of hero-section */
+.banana-sketch {
+    position: absolute;
+    bottom: 0;
+    pointer-events: none;
+    z-index: 1;
+    opacity: 0.55;
+    height: 340px;
+    width: auto;
+}
+
+.banana-sketch-left {
+    left: 0;
+}
+
+.banana-sketch-right {
+    right: 0;
+    transform: scaleX(-1);
+}
+
+/* Corner leaf decorations */
+.corner-leaf {
+    position: absolute;
+    pointer-events: none;
+    z-index: 1;
+    opacity: 0.3;
+}
+
+.corner-leaf-tl {
+    top: 6%;
+    left: 2%;
+    width: 46px;
+    height: 60px;
+    transform: rotate(-15deg);
+}
+
+.corner-leaf-tr {
+    top: 6%;
+    right: 2%;
+    width: 46px;
+    height: 60px;
+    transform: rotate(15deg);
+}
+
+.corner-leaf-bl {
+    bottom: 12%;
+    left: 1.5%;
+    width: 42px;
+    height: 55px;
+    transform: rotate(-10deg);
+}
+
+.corner-leaf-br {
+    bottom: 12%;
+    right: 1.5%;
+    width: 42px;
+    height: 55px;
+    transform: rotate(10deg);
+}
+
+/* Carousel wrapper sits above sketches where they overlap */
+/* Subtle leaf sway animation for sketches */
+@keyframes sketchSway {
+    0%, 100% { transform: scaleX(1) rotate(0deg); }
+    50% { transform: scaleX(1) rotate(-0.8deg); }
+}
+
+.banana-sketch-left {
+    animation: sketchSway 22s ease-in-out infinite;
+}
+
+.banana-sketch-right {
+    animation: sketchSwayRight 22s ease-in-out infinite;
+}
+
+@keyframes sketchSwayRight {
+    0%, 100% { transform: scaleX(-1) rotate(0deg); }
+    50% { transform: scaleX(-1) rotate(0.8deg); }
+}
+
+.corner-leaf-tl {
+    animation: cornerLeafSwayTL 20s ease-in-out infinite;
+}
+
+.corner-leaf-bl {
+    animation: cornerLeafSwayBL 20s ease-in-out infinite;
+}
+
+.corner-leaf-tr {
+    animation: cornerLeafSwayTR 20s ease-in-out infinite;
+}
+
+.corner-leaf-br {
+    animation: cornerLeafSwayBR 20s ease-in-out infinite;
+}
+
+@keyframes cornerLeafSwayTL {
+    0%, 100% { transform: rotate(-15deg) translateY(0); }
+    50% { transform: rotate(-13deg) translateY(-4px); }
+}
+
+@keyframes cornerLeafSwayBL {
+    0%, 100% { transform: rotate(-10deg) translateY(0); }
+    50% { transform: rotate(-8deg) translateY(-4px); }
+}
+
+@keyframes cornerLeafSwayTR {
+    0%, 100% { transform: rotate(15deg) translateY(0); }
+    50% { transform: rotate(13deg) translateY(-4px); }
+}
+
+@keyframes cornerLeafSwayBR {
+    0%, 100% { transform: rotate(10deg) translateY(0); }
+    50% { transform: rotate(8deg) translateY(-4px); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .banana-sketch, .corner-leaf {
+        animation: none;
+    }
+}
+
+.hero-container {
+    position: relative;
+    z-index: 2;
+    max-width: 1100px;
+    margin: 0 auto;
+}
+
+.hero-container .slider-section {
+    margin: 0 auto;
+    max-width: 1100px;
+    /* background-color removed to allow hero gradient to show through */
+    /* White glow removed — clean dark green separation */
+    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.2);
+}
+
+/* Tablet: shrink sketches so they stay in the side gutters */
+@media (max-width: 1100px) {
+    .banana-sketch {
+        height: 300px;
+        opacity: 0.45;
+    }
+    .corner-leaf {
+        opacity: 0.22;
+    }
+}
+
 @media (max-width: 768px) {
+    .hero-section {
+        padding: 1.5rem 0.75rem 2.5rem;
+        background-color: #184C3A;
+        background-image:
+            linear-gradient(180deg, #22634A 0%, #184C3A 40%, #22634A 70%, #184C3A 100%),
+            radial-gradient(ellipse 75% 60% at 50% 50%, #2E7A5A 0%, rgba(46, 122, 90, 0) 75%);
+    }
+    /* Hide sketches on small screens — carousel occupies nearly full width */
+    .banana-sketch,
+    .corner-leaf {
+        display: none;
+    }
     .slider-section {
         height: 320px;
         margin: 1.5rem auto;
         border-radius: 16px;
     }
+    .hero-container .slider-section { max-width: 100%; }
     .slide-caption h2 {
         font-size: 1.6rem;
     }

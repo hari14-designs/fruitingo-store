@@ -8,6 +8,16 @@ export default function HomePage() {
     <main>
       <HeroSlider />
 
+      <section className="products-section" id="shop">
+        <div className="section-container">
+          <div className="section-header">
+            <h2>Choose Your Pack</h2>
+            <p>Order fresh batches of Fruitingo Nendran Banana Powder. Ships within 24 hours of packing.</p>
+          </div>
+          <ProductsGrid />
+        </div>
+      </section>
+
       <section className="why-choose" id="why-choose" aria-labelledby="why-choose-heading">
         <div className="why-choose-inner">
           <div className="why-choose-header why-choose-reveal">
@@ -79,16 +89,6 @@ export default function HomePage() {
               NO ARTIFICIAL ADDITIVES
             </span>
           </div>
-        </div>
-      </section>
-
-      <section className="products-section" id="shop">
-        <div className="section-container">
-          <div className="section-header">
-            <h2>Choose Your Pack</h2>
-            <p>Order fresh batches of Fruitingo Nendran Banana Powder. Ships within 24 hours of packing.</p>
-          </div>
-          <ProductsGrid />
         </div>
       </section>
 

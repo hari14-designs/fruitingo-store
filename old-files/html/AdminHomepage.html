@@ -3310,7 +3310,7 @@ Created: ${notification.createdAt} ${notification.createdTime}
 
         function sendAdminOTP() {
             const adminSecurity = getAdminSecurity();
-            const recoveryEmail = adminSecurity.adminEmail || adminSecurity.recoveryEmail || 'fruitingonaturals@gmail.com';
+            const recoveryEmail = adminSecurity.adminEmail || adminSecurity.recoveryEmail || 'admin@example.com';
             
             // Check resend limits
             if (resendCount >= 3) {
@@ -3520,8 +3520,8 @@ Created: ${notification.createdAt} ${notification.createdTime}
             const now = new Date();
             return {
                 username: 'admin',
-                adminEmail: 'fruitingonaturals@gmail.com',
-                recoveryEmail: 'fruitingonaturals@gmail.com',
+                adminEmail: 'admin@example.com',
+                recoveryEmail: 'admin@example.com',
                 lastEmailUpdated: `${now.toLocaleDateString()}, ${now.toLocaleTimeString()}`,
                 otpEnabled: false,
                 lastPasswordChanged: null,

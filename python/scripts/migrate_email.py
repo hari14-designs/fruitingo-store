@@ -11,12 +11,12 @@ migration_code = '''
             let adminSecurityData = getAdminSecurity();
             let needsUpdate = false;
             
-            if (adminSecurityData.recoveryEmail === 'fruitingonaturals@gmail.com') {
-                adminSecurityData.recoveryEmail = 'hari12348ahdy@gmail.com';
+            if (adminSecurityData.recoveryEmail === 'admin@example.com') {
+                adminSecurityData.recoveryEmail = 'admin@example.com';
                 needsUpdate = true;
             }
-            if (adminSecurityData.adminEmail === 'fruitingonaturals@gmail.com') {
-                adminSecurityData.adminEmail = 'hari12348ahdy@gmail.com';
+            if (adminSecurityData.adminEmail === 'admin@example.com') {
+                adminSecurityData.adminEmail = 'admin@example.com';
                 needsUpdate = true;
             }
             

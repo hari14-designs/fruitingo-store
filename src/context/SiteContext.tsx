@@ -151,8 +151,8 @@ export function SiteProvider({ children }: { children: React.ReactNode }) {
       const now = new Date();
       const sec: AdminSecurity = {
         username: 'admin',
-        adminEmail: 'fruitingonaturals@gmail.com',
-        recoveryEmail: 'fruitingonaturals@gmail.com',
+        adminEmail: '',
+        recoveryEmail: '',
         lastEmailUpdated: `${now.toLocaleDateString()}, ${now.toLocaleTimeString()}`,
         otpEnabled: false,
         lastPasswordChanged: null,
