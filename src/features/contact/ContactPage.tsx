@@ -41,6 +41,8 @@ export default function ContactPage() {
   };
 
   const inputStyle = { color: 'var(--dark)', background: 'var(--gray-light)', border: '1px solid var(--border-color)' } as const;
+  // Public contact email is a separate, non-sensitive value — never ADMIN_EMAIL.
+  const contactEmail = process.env.NEXT_PUBLIC_CONTACT_EMAIL || '';
 
   return (
     <>
@@ -61,7 +63,7 @@ export default function ContactPage() {
               <span className="contact-info-label">Customer Support</span> — <span className="contact-info-value"><a href="tel:+916380606829" style={{ color: 'var(--gray-dark)', textDecoration: 'none', transition: 'color 0.2s ease' }}>+91 63806 06829</a></span>
             </div>
             <div className="contact-info-item">
-              <span className="contact-info-label">Email</span> — <span className="contact-info-value"><a href="mailto:fruitingonaturals@gmail.com">fruitingonaturals@gmail.com</a></span>
+              <span className="contact-info-label">Email</span> — <span className="contact-info-value">{contactEmail ? <a href={`mailto:${contactEmail}`}>{contactEmail}</a> : 'Use the form below'}</span>
             </div>
           </div>
           <div className="support-hours">(Our Customer Support is active from 9 AM to 6 PM.)</div>

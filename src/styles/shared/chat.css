@@ -1,0 +1,426 @@
+/* Fruity AI chat widget — forest green / gold / cream theme */
+
+.fruity-ai-fab {
+    position: fixed;
+    bottom: 1.5rem;
+    right: 1.5rem;
+    z-index: 9990;
+    width: 56px;
+    height: 56px;
+    border-radius: 50%;
+    border: none;
+    background-color: #184C3A;
+    color: #D4AF37;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    box-shadow: 0 6px 20px rgba(24, 76, 58, 0.4);
+    transition: transform 0.25s ease, box-shadow 0.25s ease, background-color 0.25s ease;
+}
+
+.fruity-ai-fab:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 10px 26px rgba(24, 76, 58, 0.5);
+    background-color: #22634A;
+}
+
+.fruity-ai-dot {
+    position: absolute;
+    top: 4px;
+    right: 4px;
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background-color: #D4AF37;
+    border: 2px solid #184C3A;
+}
+
+.fruity-ai-panel {
+    position: fixed;
+    bottom: 5.5rem;
+    right: 1.5rem;
+    z-index: 9990;
+    width: 370px;
+    max-width: calc(100vw - 2rem);
+    height: 520px;
+    max-height: calc(100vh - 7rem);
+    display: flex;
+    flex-direction: column;
+    background-color: #FFFDF8;
+    border-radius: 20px;
+    box-shadow: 0 18px 50px rgba(24, 76, 58, 0.35);
+    border: 1px solid rgba(212, 175, 55, 0.35);
+    overflow: hidden;
+    animation: fruityAiIn 0.25s ease-out;
+}
+
+@keyframes fruityAiIn {
+    from { opacity: 0; transform: translateY(12px) scale(0.98); }
+    to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+.fruity-ai-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0.85rem 1rem;
+    background-color: #184C3A;
+    color: #FFFDF8;
+}
+
+.fruity-ai-header-info {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+}
+
+.fruity-ai-avatar {
+    width: 34px;
+    height: 34px;
+    border-radius: 50%;
+    background-color: rgba(212, 175, 55, 0.18);
+    border: 1px solid rgba(212, 175, 55, 0.5);
+    color: #D4AF37;
+    font-size: 0.72rem;
+    font-weight: 800;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.fruity-ai-header-info strong {
+    display: block;
+    font-size: 0.95rem;
+    line-height: 1.2;
+}
+
+.fruity-ai-status {
+    font-size: 0.72rem;
+    color: rgba(255, 253, 248, 0.65);
+}
+
+.fruity-ai-header-actions {
+    display: flex;
+    gap: 0.35rem;
+}
+
+.fruity-ai-header-actions button {
+    background: none;
+    border: none;
+    color: rgba(255, 253, 248, 0.8);
+    cursor: pointer;
+    padding: 0.3rem;
+    border-radius: 8px;
+    display: flex;
+    transition: background-color 0.2s ease, color 0.2s ease;
+}
+
+.fruity-ai-header-actions button:hover {
+    background-color: rgba(255, 255, 255, 0.12);
+    color: #FFFDF8;
+}
+
+.fruity-ai-messages {
+    flex: 1;
+    overflow-y: auto;
+    padding: 1rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.6rem;
+    background-color: #FFFDF8;
+}
+
+.fruity-ai-msg {
+    max-width: 82%;
+    padding: 0.65rem 0.9rem;
+    border-radius: 16px;
+    font-size: 0.88rem;
+    line-height: 1.5;
+    white-space: pre-wrap;
+    word-break: break-word;
+}
+
+.fruity-ai-msg-user {
+    align-self: flex-end;
+    background-color: #184C3A;
+    color: #FFFDF8;
+    border-bottom-right-radius: 4px;
+}
+
+.fruity-ai-msg-assistant {
+    align-self: flex-start;
+    background-color: #F1F4EA;
+    color: #1F3D2B;
+    border: 1px solid rgba(34, 99, 74, 0.15);
+    border-bottom-left-radius: 4px;
+}
+
+.fruity-ai-typing {
+    display: inline-flex;
+    gap: 5px;
+    align-items: center;
+    padding: 0.8rem 1rem;
+}
+
+.fruity-ai-typing span {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background-color: #22634A;
+    animation: fruityAiBlink 1.2s infinite ease-in-out;
+}
+
+.fruity-ai-typing span:nth-child(2) { animation-delay: 0.2s; }
+.fruity-ai-typing span:nth-child(3) { animation-delay: 0.4s; }
+
+@keyframes fruityAiBlink {
+    0%, 80%, 100% { opacity: 0.25; transform: translateY(0); }
+    40% { opacity: 1; transform: translateY(-3px); }
+}
+
+.fruity-ai-error {
+    align-self: stretch;
+    background-color: #FBEAEA;
+    border: 1px solid #E5B4B4;
+    color: #8C3B3B;
+    font-size: 0.8rem;
+    padding: 0.55rem 0.8rem;
+    border-radius: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+}
+
+.fruity-ai-error button {
+    background: none;
+    border: none;
+    color: #8C3B3B;
+    font-size: 0.75rem;
+    font-weight: 700;
+    cursor: pointer;
+    text-decoration: underline;
+}
+
+.fruity-ai-suggestions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+    padding: 0.6rem 1rem 0;
+    background-color: #FFFDF8;
+}
+
+.fruity-ai-suggestions button {
+    font-size: 0.74rem;
+    padding: 0.35rem 0.7rem;
+    border-radius: 999px;
+    border: 1px solid rgba(212, 175, 55, 0.55);
+    background-color: rgba(212, 175, 55, 0.1);
+    color: #5C4A12;
+    cursor: pointer;
+    transition: background-color 0.2s ease, border-color 0.2s ease;
+}
+
+.fruity-ai-suggestions button:hover {
+    background-color: rgba(212, 175, 55, 0.22);
+    border-color: #D4AF37;
+}
+
+.fruity-ai-input {
+    display: flex;
+    gap: 0.5rem;
+    padding: 0.75rem 1rem 1rem;
+    background-color: #FFFDF8;
+    border-top: 1px solid rgba(24, 76, 58, 0.1);
+}
+
+.fruity-ai-input input {
+    flex: 1;
+    border: 1px solid rgba(24, 76, 58, 0.2);
+    border-radius: 999px;
+    padding: 0.55rem 1rem;
+    font-size: 0.88rem;
+    color: #1F3D2B;
+    background-color: #FFFFFF;
+    outline: none;
+    transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.fruity-ai-input input:focus {
+    border-color: #22634A;
+    box-shadow: 0 0 0 3px rgba(34, 99, 74, 0.15);
+}
+
+.fruity-ai-input button {
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    border: none;
+    background-color: #184C3A;
+    color: #D4AF37;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    transition: background-color 0.2s ease, opacity 0.2s ease;
+}
+
+.fruity-ai-input button:hover:not(:disabled) {
+    background-color: #22634A;
+}
+
+.fruity-ai-input button:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+}
+
+@media (max-width: 768px) {
+    .fruity-ai-fab {
+        bottom: 1rem;
+        right: 1rem;
+        width: 50px;
+        height: 50px;
+    }
+    .fruity-ai-panel {
+        bottom: 4.5rem;
+        right: 1rem;
+        left: 1rem;
+        width: auto;
+        height: min(560px, calc(100vh - 6rem));
+    }
+    .fruity-ai-suggestions {
+        max-height: 90px;
+        overflow-y: auto;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .fruity-ai-panel { animation: none; }
+    .fruity-ai-fab { transition: none; }
+    .fruity-ai-typing span { animation: none; opacity: 0.6; }
+}
+
+/* ---- conversation history + privacy notice ---- */
+.fruity-ai-header-actions button.fruity-ai-active {
+    background: rgba(212, 175, 55, 0.25);
+}
+.fruity-ai-privacy {
+    background: #FFF8E7;
+    border-bottom: 1px solid #E8D9B0;
+    padding: 0.6rem 0.9rem;
+    font-size: 0.78rem;
+    color: #5C4A1E;
+    line-height: 1.45;
+}
+.fruity-ai-privacy p { margin: 0 0 0.45rem; }
+.fruity-ai-privacy button {
+    background: #184C3A;
+    color: #FFFDF8;
+    border: none;
+    border-radius: 999px;
+    padding: 0.25rem 0.8rem;
+    font-size: 0.75rem;
+    cursor: pointer;
+}
+.fruity-ai-history {
+    flex: 1;
+    overflow-y: auto;
+    padding: 0.5rem;
+    background: #FFFDF8;
+}
+.fruity-ai-history-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0.2rem 0.4rem 0.5rem;
+    font-size: 0.85rem;
+    color: #184C3A;
+}
+.fruity-ai-delete-all {
+    background: none;
+    border: none;
+    color: #B3261E;
+    font-size: 0.75rem;
+    cursor: pointer;
+    text-decoration: underline;
+}
+.fruity-ai-history-empty {
+    padding: 1rem 0.5rem;
+    font-size: 0.82rem;
+    color: #8A8272;
+    text-align: center;
+}
+.fruity-ai-history ul {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+}
+.fruity-ai-history li {
+    display: flex;
+    align-items: center;
+    gap: 0.25rem;
+    border-radius: 10px;
+    margin-bottom: 0.15rem;
+}
+.fruity-ai-history li:hover { background: #F3EFE4; }
+.fruity-ai-history-active { background: #EAF2EC !important; }
+.fruity-ai-history-item {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.1rem;
+    background: none;
+    border: none;
+    padding: 0.5rem 0.6rem;
+    cursor: pointer;
+    text-align: left;
+    font-size: 0.82rem;
+    color: #184C3A;
+}
+.fruity-ai-history-title {
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-weight: 500;
+}
+.fruity-ai-history-date {
+    font-size: 0.7rem;
+    color: #8A8272;
+}
+.fruity-ai-history-delete {
+    background: none;
+    border: none;
+    color: #B3261E;
+    cursor: pointer;
+    padding: 0.4rem;
+    opacity: 0.6;
+    flex-shrink: 0;
+}
+.fruity-ai-history-delete:hover { opacity: 1; }
+
+.fruity-ai-savenotice {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    background: #FDF3D7;
+    border-bottom: 1px solid #E8D9B0;
+    padding: 0.5rem 0.9rem;
+    font-size: 0.78rem;
+    color: #6B5310;
+    line-height: 1.4;
+}
+.fruity-ai-savenotice button {
+    background: none;
+    border: none;
+    color: #6B5310;
+    font-size: 1rem;
+    line-height: 1;
+    cursor: pointer;
+    padding: 0 0.2rem;
+}

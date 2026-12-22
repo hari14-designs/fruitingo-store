@@ -6,6 +6,7 @@ import CartDrawer from '@/components/layout/CartDrawer';
 import LoginModal from '@/components/layout/LoginModal';
 import Toast from '@/components/layout/Toast';
 import SiteEffects from '@/components/layout/SiteEffects';
+import ChatWidget from '@/components/chat/ChatWidget';
 
 // Shared stylesheets — loaded in the exact same order as the original styles.css
 import '@/styles/shared/base.css';
@@ -28,6 +29,7 @@ import '@/styles/shared/animations.css';
 import '@/styles/shared/login-modal.css';
 import '@/styles/shared/notifications.css';
 import '@/styles/shared/toast.css';
+import '@/styles/shared/chat.css';
 
 export const metadata: Metadata = {
   title: 'Fruitingo - Premium Nendran Banana Powder | Organic & 100% Natural Baby Food',
@@ -53,6 +55,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           <LoginModal />
           <Toast />
           <SiteEffects />
+          <ChatWidget />
         </SiteProvider>
       </body>
     </html>

@@ -152,7 +152,7 @@ export default function AdminModals({ openKind, setOpenKind }: { openKind: Modal
   // ---- Password change ----
   const sendPwOtp = async () => {
     if (pwResends >= 3) { showToast('error', 'Maximum resend attempts reached. Please try again later.'); return; }
-    const email = adminSecurity.adminEmail || adminSecurity.recoveryEmail || 'fruitingonaturals@gmail.com';
+    const email = adminSecurity.adminEmail || adminSecurity.recoveryEmail || '';
     const result = await sendOtpEmail(email);
     if (result.success) {
       setPwOtpSent(true);
@@ -172,7 +172,7 @@ export default function AdminModals({ openKind, setOpenKind }: { openKind: Modal
       addSecurityActivity('Password Change Failed', 'Failed - Wrong current password');
       return;
     }
-    const email = adminSecurity.adminEmail || adminSecurity.recoveryEmail || 'fruitingonaturals@gmail.com';
+    const email = adminSecurity.adminEmail || adminSecurity.recoveryEmail || '';
     const result = await verifyOtpEmail(email, pwOtp);
     if (!result.success) {
       showToast('error', result.error === 'Invalid OTP' ? 'Invalid verification code.' : result.error || 'OTP verification failed.');

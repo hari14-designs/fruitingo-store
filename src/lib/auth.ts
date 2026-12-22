@@ -41,17 +41,46 @@ export async function createCustomerSession(customerUuid: string): Promise<strin
 }
 
 export async function getCustomerFromToken(token: string | undefined): Promise<{ uuid: string; customer: Customer } | null> {
-  if (!token) return null;
-  const supabase = createServiceClient();
-  const { data } = await supabase
-    .from('customer_sessions')
-    .select('customer_id, expires_at')
-    .eq('token_hash', hashToken(token))
-    .maybeSingle();
-  if (!data || new Date(data.expires_at) < new Date()) return null;
-  const { data: cust } = await supabase.from('customers').select('*').eq('id', data.customer_id).maybeSingle();
-  if (!cust) return null;
-  return { uuid: cust.id, customer: mapCustomer(cust) };
+  const session = await getCustomerSession(token);
+  return session.status === 'customer' ? { uuid: session.uuid, customer: session.customer } : null;
+}
+
+// Tri-state session resolution — distinguishes "no/invalid session" from
+// "session exists but verification is unavailable" (e.g. Supabase down).
+// Callers must NOT treat 'unavailable' as an ordinary guest.
+export type CustomerSession =
+  | { status: 'none' }
+  | { status: 'customer'; uuid: string; customer: Customer }
+  | { status: 'unavailable' };
+
+export async function getCustomerSession(token: string | undefined): Promise<CustomerSession> {
+  if (!token) return { status: 'none' };
+  try {
+    const supabase = createServiceClient();
+    const { data, error } = await supabase
+      .from('customer_sessions')
+      .select('customer_id, expires_at')
+      .eq('token_hash', hashToken(token))
+      .maybeSingle();
+    if (error) return { status: 'unavailable' };
+    if (!data || new Date(data.expires_at) < new Date()) return { status: 'none' };
+    const { data: cust, error: custError } = await supabase
+      .from('customers')
+      .select('*')
+      .eq('id', data.customer_id)
+      .maybeSingle();
+    if (custError) return { status: 'unavailable' };
+    if (!cust) return { status: 'none' };
+    return { status: 'customer', uuid: cust.id, customer: mapCustomer(cust) };
+  } catch {
+    return { status: 'unavailable' };
+  }
+}
+
+export function customerSessionToken(request: Request): string | undefined {
+  return request.headers.get('cookie')
+    ?.split(';').map((c) => c.trim()).find((c) => c.startsWith(`${CUSTOMER_SESSION_COOKIE}=`))
+    ?.split('=')[1];
 }
 
 export async function destroyCustomerSession(token: string | undefined) {
