@@ -1,6 +1,12 @@
+"$schema" = "https://open-api.netlify.com/netlify.schema.json"
+
 [build]
   command = "npm run build"
   publish = ".next"
+
+[build.environment]
+  # Next.js embeds this public storefront address in the contact page bundle.
+  SECRETS_SCAN_OMIT_KEYS = "NEXT_PUBLIC_CONTACT_EMAIL"
 
 # Netlify auto-detects the Next.js runtime (@netlify/plugin-nextjs is
 # installed automatically for Next.js sites). The legacy Netlify Function
